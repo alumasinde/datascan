@@ -12,7 +12,7 @@ final class HttpException extends \RuntimeException
         string $message,
         public readonly string $errorCode = 'error',
         public readonly array $details = [],
-        public readonly array $headers = [],
+        public array $headers = [],
     ) {
         parent::__construct($message, $status);
     }

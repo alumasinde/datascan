@@ -1,0 +1,13 @@
+# Apache: send everything that is not a real file to index.php.
+Options -Indexes -MultiViews
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|png|svg|woff2?|geojson)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+AddType application/geo+json .geojson
