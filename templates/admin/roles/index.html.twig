@@ -1,0 +1,23 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Roles{% endblock %}
+{% block actions %}<a href="{{ admin_url('roles/new') }}" class="btn btn-primary">Add role</a>{% endblock %}
+{% block content %}
+<p class="text-sm muted">A role is a named set of permissions. Give administrators one or more roles.</p>
+<section class="card">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Role</th><th>Description</th><th class="num">Permissions</th><th class="num">Administrators</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td><a href="{{ admin_url('roles/' ~ r.id) }}">{{ r.name }}</a>{% if r.is_system %} <span class="chip bg-slate-100 text-slate-600">built in</span>{% endif %}</td>
+            <td>{{ r.description ?: '—' }}</td>
+            <td class="num">{{ r.permission_count|num }}</td>
+            <td class="num">{{ r.user_count|num }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

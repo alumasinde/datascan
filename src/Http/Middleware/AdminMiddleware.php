@@ -31,9 +31,14 @@ final class AdminMiddleware implements Middleware
 
     public function handle(Request $req, \Closure $next, ?string $arg = null): Response
     {
+        $req->attributes['admin_area'] = true;
         $this->session->start($req);
         $this->audit->setRequest($req);
         if (!in_array($req->method, ['GET', 'HEAD'], true) && !$this->csrf->check($req)) {
+            if ($arg !== 'guest' && $this->auth->user($req) === null) {
+                // The session ended (timeout, sign-out elsewhere): send them to sign in again.
+                return $this->noStore(Response::redirect('/' . $this->config->adminLoginPath(), 303));
+            }
             $res = Response::html($this->view->render('admin/error.html.twig', [
                 'status' => 419, 'message' => 'This form expired. Go back, reload the page and try again.',
             ]), 419);

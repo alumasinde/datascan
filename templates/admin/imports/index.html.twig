@@ -1,0 +1,55 @@
+{% extends 'admin/layout.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% import 'admin/_macros.html.twig' as m %}
+{% block title %}Imports{% endblock %}
+{% block content %}
+{% if 'imports.upload' in perms %}
+<section class="card">
+  <div class="card-head"><h2 class="font-bold">Upload an IEBC file</h2></div>
+  <form method="post" action="{{ admin_url('imports') }}" enctype="multipart/form-data" class="card-body grid gap-4 md:grid-cols-4 md:items-end">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    <div class="md:col-span-2">
+      <label class="label" for="file">File (PDF, TXT, CSV or Excel)</label>
+      <input class="input" id="file" name="file" type="file" required accept=".pdf,.txt,.csv,.xlsx">
+    </div>
+    <div>
+      <label class="label" for="as_at">Date the figures are as at</label>
+      <input class="input" id="as_at" name="as_at" type="date">
+    </div>
+    <div>
+      <label class="label" for="expected_total">Expected national total</label>
+      <input class="input" id="expected_total" name="expected_total" inputmode="numeric" pattern="[0-9, ]*" maxlength="14" placeholder="Optional">
+    </div>
+    <p class="text-sm muted md:col-span-3">Leave the date empty when the file prints it. IEBC's 2022 per-constituency and per-centre files do not, so give the date for those. Nothing changes until you read the check report and choose Import.</p>
+    <button type="submit" class="btn btn-primary justify-center">{{ ui.icon('upload', 'h-4 w-4') }}Check file</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><h2 class="font-bold">Uploads</h2><span class="text-sm muted">{{ total|num }} in total</span></div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>#</th><th>File</th><th>Type</th><th>As at</th><th class="num">Errors</th><th class="num">Warnings</th><th>Outcome</th><th>By</th><th>Uploaded</th></tr></thead>
+      <tbody>
+        {% for b in rows %}
+          <tr>
+            <td>{{ b.id }}</td>
+            <td class="max-w-[16rem] truncate"><a href="{{ admin_url('imports/' ~ b.id) }}">{{ b.original_filename }}</a></td>
+            <td class="whitespace-nowrap">{{ b.format|upper }}{% if b.detected_type %} · {{ b.detected_type|replace({'_': ' '}) }}{% endif %}</td>
+            <td class="whitespace-nowrap">{{ b.detected_as_at ? b.detected_as_at|long_date : '—' }}</td>
+            <td class="num {{ b.error_count ? 'text-red-700 font-semibold' }}">{{ b.error_count|num }}</td>
+            <td class="num">{{ b.warning_count|num }}</td>
+            <td>{{ m.import_badge(b.status, b.status_label) }}</td>
+            <td>{{ b.admin_name ?? '—' }}</td>
+            <td class="whitespace-nowrap">{{ m.when(b.created_at) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="muted">Nothing uploaded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body">{{ m.pager(page, pages, admin_url('imports') ~ '?') }}</div>
+</section>
+{% endblock %}

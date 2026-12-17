@@ -103,7 +103,9 @@ final class Kernel
             return Response::json(['error' => $err], $status);
         }
         try {
-            $admin = str_starts_with($req->path, '/' . $this->app->config->adminPrefix() . '/');
+            // Only pages that went through AdminMiddleware get the admin error page; an unknown
+            // address under the admin prefix looks like any other missing public page.
+            $admin = ($req->attributes['admin_area'] ?? false) === true;
             $tpl = $admin ? 'admin/error.html.twig' : 'pages/error.html.twig';
             $html = $this->app->get(View::class)->render($tpl, ['status' => $status, 'message' => $message,
                 'nav' => '', 'rs' => null, 'snapshots' => [], 'snapshot_query' => '', 'current_path' => $req->path,

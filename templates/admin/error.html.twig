@@ -1,0 +1,11 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}{{ status == 403 ? 'Not allowed' : (status == 404 ? 'Not found' : (status == 419 ? 'Form expired' : 'Something went wrong')) }}{% endblock %}
+{% block body %}
+<main class="flex min-h-screen items-center justify-center p-4">
+  <div class="card card-body max-w-md text-center">
+    <div class="text-4xl font-extrabold text-navy-900">{{ status }}</div>
+    <p class="mt-2">{{ message }}</p>
+    <p class="mt-4"><a href="{{ admin_url() }}" class="btn btn-light">Back to the dashboard</a></p>
+  </div>
+</main>
+{% endblock %}

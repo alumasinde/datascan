@@ -1,0 +1,43 @@
+{% extends 'admin/layout.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% import 'admin/_macros.html.twig' as m %}
+{% block title %}API keys{% endblock %}
+{% block content %}
+<p class="text-sm muted">The public API needs no key and allows {{ default_limit|num }} requests a minute per address. A key raises that limit for a partner. Send it in the <code>X-API-Key</code> header.</p>
+{% if new_key %}
+<section class="card card-body space-y-2 border-2 border-gold-400">
+  <h2 class="font-bold">New key for {{ new_key.name }}</h2>
+  <p class="text-sm">Copy it now. Only a hash is stored, so it cannot be shown again.</p>
+  <div class="flex flex-wrap items-center gap-2"><code id="new-key" class="rounded bg-slate-100 px-3 py-2 text-sm break-all">{{ new_key.key }}</code><button type="button" class="btn btn-light" data-copy="#new-key">Copy</button></div>
+</section>
+{% endif %}
+<section class="card">
+  <div class="card-head"><h2 class="font-bold">Create a key</h2></div>
+  <form method="post" action="{{ admin_url('api-clients') }}" class="card-body grid gap-4 md:grid-cols-3 md:items-end">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    <div><label class="label" for="name">Who it is for</label><input class="input" id="name" name="name" required maxlength="120"></div>
+    <div><label class="label" for="rpm">Requests a minute</label><input class="input" id="rpm" name="requests_per_minute" type="number" min="1" max="10000" value="300" required></div>
+    <button type="submit" class="btn btn-primary justify-center">{{ ui.icon('key', 'h-4 w-4') }}Create key</button>
+  </form>
+</section>
+<section class="card">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Key starts</th><th class="num">Per minute</th><th>Created by</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for c in rows %}
+          <tr>
+            <td>{{ c.name }}</td><td><code>{{ c.key_prefix }}…</code></td><td class="num">{{ c.requests_per_minute|num }}</td>
+            <td>{{ c.creator ?? '—' }}</td><td class="whitespace-nowrap">{{ m.when(c.last_used_at) }}</td>
+            <td>{% if c.is_active %}<span class="chip bg-emerald-50 text-emerald-700">Active</span>{% else %}<span class="chip bg-slate-100 text-slate-600">Revoked</span>{% endif %}</td>
+            <td class="text-right"><form method="post" action="{{ admin_url('api-clients/' ~ c.id ~ '/toggle') }}"><input type="hidden" name="_token" value="{{ csrf_token }}">
+              <button type="submit" class="{{ c.is_active ? 'btn btn-danger' : 'btn btn-light' }}">{{ c.is_active ? 'Revoke' : 'Turn back on' }}</button></form></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="muted">No keys yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}{{ role ? role.name : 'Add role' }}{% endblock %}
+{% block actions %}<a href="{{ admin_url('roles') }}" class="btn btn-light">All roles</a>{% endblock %}
+{% block content %}
+<form method="post" action="{{ admin_url(role ? 'roles/' ~ role.id : 'roles') }}" class="card card-body space-y-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  <div class="grid gap-4 md:grid-cols-2">
+    <div><label class="label" for="name">Name</label><input class="input" id="name" name="name" required maxlength="80" value="{{ role.name ?? '' }}"></div>
+    <div><label class="label" for="description">Description</label><input class="input" id="description" name="description" maxlength="255" value="{{ role.description ?? '' }}"></div>
+  </div>
+  <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    {% for group, items in groups %}
+      <fieldset>
+        <legend class="label">{{ group }}</legend>
+        <div class="space-y-1">
+          {% for p in items %}
+            <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="permissions[]" value="{{ p.id }}" class="mt-1" {{ p.id in granted ? 'checked' }}>
+              <span>{{ p.name }} <code class="text-xs muted">{{ p.code }}</code></span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+    {% endfor %}
+  </div>
+  <button type="submit" class="btn btn-primary">Save role</button>
+</form>
+{% if role and not role.is_system %}
+  <form method="post" action="{{ admin_url('roles/' ~ role.id ~ '/delete') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn-danger">Delete role</button>
+  </form>
+{% endif %}
+{% endblock %}

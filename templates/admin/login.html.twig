@@ -1,0 +1,29 @@
+{% extends 'admin/layout.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<main class="flex min-h-screen items-center justify-center p-4">
+  <div class="w-full max-w-sm">
+    <div class="mb-6 flex flex-col items-center gap-2 text-center">
+      {{ ui.logo('h-12 w-12') }}
+      <div class="text-xl font-extrabold text-navy-900">{{ app.name }}</div>
+      <div class="text-sm muted">Administrator sign in</div>
+    </div>
+    <form method="post" class="card card-body space-y-4" autocomplete="on">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% if error %}<div class="alert-error" role="alert">{{ error }}</div>{% endif %}
+      {% for f in flash ?? [] %}<div class="{{ f.type == 'ok' ? 'alert-ok' : 'alert-error' }}">{{ f.message }}</div>{% endfor %}
+      <div>
+        <label class="label" for="email">Email</label>
+        <input class="input" id="email" name="email" type="email" value="{{ email }}" required autofocus autocomplete="username" maxlength="190">
+      </div>
+      <div>
+        <label class="label" for="password">Password</label>
+        <input class="input" id="password" name="password" type="password" required autocomplete="current-password" maxlength="200">
+      </div>
+      <button type="submit" class="btn btn-primary w-full justify-center">Sign in</button>
+    </form>
+    <p class="mt-4 text-center text-xs muted">Access is limited to authorised administrators. Sign-ins are logged.</p>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% import 'components/icons.html.twig' as ui %}
+{%- set perms = admin.permissions ?? [] -%}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Admin{% endblock %} · {{ app.name }}</title>
+  <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <script src="{{ asset('js/app.js') }}" defer></script>
+</head>
+<body class="bg-slate-100">
+{% block body %}
+  <aside class="sidebar -translate-x-full lg:translate-x-0" id="sidebar" aria-label="Admin navigation">
+    <a href="{{ admin_url() }}" class="flex items-center gap-3 px-6 pb-5 pt-6 text-white no-underline hover:text-white">
+      {{ ui.logo('h-9 w-9') }}
+      <span class="leading-tight"><span class="block text-base font-extrabold">{{ app.name }}</span><span class="text-xs text-gold-400">Administration</span></span>
+    </a>
+    <nav class="flex-1 overflow-y-auto">
+      {% set items = [
+        ['dashboard', '', 'overview', 'Dashboard', 'dashboard.view'],
+        ['imports', 'imports', 'upload', 'Imports', 'imports.view'],
+        ['snapshots', 'snapshots', 'database', 'Snapshots', 'snapshots.view'],
+        ['areas', 'areas', 'pin', 'Area names', 'areas.edit'],
+        ['users', 'users', 'users', 'Administrators', 'users.view'],
+        ['roles', 'roles', 'shield', 'Roles', 'roles.manage'],
+        ['audit', 'audit', 'list', 'Audit log', 'audit.view'],
+        ['api', 'api-clients', 'key', 'API keys', 'api_clients.manage'],
+      ] %}
+      {% for it in items %}{% if it[4] in perms %}
+        <a href="{{ admin_url(it[1]) }}" class="sidebar-link {{ section == it[0] ? 'is-active' }}" {% if section == it[0] %}aria-current="page"{% endif %}>{{ ui.icon(it[2]) }}{{ it[3] }}</a>
+      {% endif %}{% endfor %}
+      <div class="mx-6 my-4 border-t border-navy-700"></div>
+      <a href="/" class="sidebar-link" target="_blank" rel="noopener">{{ ui.icon('arrow-right') }}View public site</a>
+    </nav>
+    <div class="border-t border-navy-700 px-6 py-4 text-xs text-slate-300">
+      <div class="font-semibold text-white">{{ admin.name }}</div>
+      <div class="truncate">{{ admin.email }}</div>
+      <div class="mt-1">{{ (admin.roles ?? [])|map(r => r.name)|join(', ') ?: 'No role' }}</div>
+      <form method="post" action="{{ admin_url('logout') }}" class="mt-3">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <button type="submit" class="inline-flex items-center gap-2 text-slate-200 hover:text-white">{{ ui.icon('logout', 'h-4 w-4') }}Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-navy-950/50 lg:hidden"></div>
+  <div class="main lg:ml-64">
+    <header class="topbar">
+      <button type="button" class="rounded-md p-2 text-navy-900 hover:bg-slate-100 lg:hidden" data-toggle-sidebar aria-label="Open menu" aria-controls="sidebar">{{ ui.icon('menu', 'h-6 w-6') }}</button>
+      <h1 class="text-lg font-bold text-navy-900">{{ block('title') }}</h1>
+      <div class="ml-auto flex items-center gap-2">{% block actions %}{% endblock %}</div>
+    </header>
+    <main id="content" class="mx-auto max-w-7xl space-y-6 p-4 lg:p-8">
+      {% for f in flash ?? [] %}
+        <div class="{{ f.type == 'ok' ? 'alert-ok' : 'alert-error' }}" role="{{ f.type == 'ok' ? 'status' : 'alert' }}">{{ f.message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}
+</body>
+</html>

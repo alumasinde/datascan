@@ -1,0 +1,36 @@
+{% extends 'admin/layout.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% block title %}Area names{% endblock %}
+{% block content %}
+<p class="text-sm muted">IEBC prints names in capitals and sometimes with spelling slips. The display name is how the site writes an area. The IEBC name and the page address stay as they are.</p>
+<form method="get" class="flex flex-wrap items-end gap-2">
+  <div><label class="label" for="q">Find a county, constituency or ward</label><input class="input" id="q" name="q" value="{{ q }}" minlength="2" maxlength="60" required></div>
+  <button class="btn btn-light" type="submit">{{ ui.icon('search', 'h-4 w-4') }}Search</button>
+</form>
+{% if q %}
+<section class="card">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Level</th><th>Code</th><th>IEBC name</th><th>In</th><th>Display name</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>{{ r.level }}</td><td>{{ r.id }}</td><td>{{ r.official }}</td><td>{{ r.parent_name ?? '—' }}</td>
+            <td>
+              <form method="post" action="{{ admin_url('areas/' ~ r.level ~ '/' ~ (r.level == 'ward' ? '%04d' : '%03d')|format(r.id)) }}" class="flex gap-2">
+                <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="q" value="{{ q }}">
+                <label class="sr-only" for="dn-{{ r.level }}-{{ r.id }}">Display name</label>
+                <input class="input" id="dn-{{ r.level }}-{{ r.id }}" name="display_name" value="{{ r.name }}" maxlength="120" required>
+                <button type="submit" class="btn btn-light">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">No area matches “{{ q }}”.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 use App\Core\App;
 use App\Core\Router;
+use App\Http\Controllers\Admin\ApiClientController;
+use App\Http\Controllers\Admin\AreaController;
+use App\Http\Controllers\Admin\AuditController;
+use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ImportController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SnapshotController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Controllers\Web\EmbedController;
 use App\Http\Controllers\Web\PageController;
@@ -59,6 +68,50 @@ return function (App $app): Router {
     $r->get('embed/{level:national|county|constituency|ward}/{code:[0-9A-Za-z]+}', [EmbedController::class, 'area']);
     $r->get('sitemap.xml', [SeoController::class, 'sitemap']);
     $r->get('robots.txt', [SeoController::class, 'robots']);
+
+    // ---- administration: only under the path configured in .env ----
+    $login = $app->config->adminLoginPath();
+    $r->get($login, [AuthController::class, 'show'], ['admin:guest']);
+    $r->post($login, [AuthController::class, 'login'], ['admin:guest']);
+    $r->group($app->config->adminPrefix(), ['admin'], function (Router $r) {
+        $r->get('', [DashboardController::class, 'index'], ['can:dashboard.view']);
+        $r->post('logout', [AuthController::class, 'logout']);
+        $r->post('cache/clear', [DashboardController::class, 'clearCache'], ['can:cache.clear']);
+
+        $r->get('imports', [ImportController::class, 'index'], ['can:imports.view']);
+        $r->post('imports', [ImportController::class, 'upload'], ['can:imports.upload']);
+        $r->get('imports/{id:[0-9]+}', [ImportController::class, 'show'], ['can:imports.view']);
+        $r->post('imports/{id:[0-9]+}/confirm', [ImportController::class, 'confirm'], ['can:imports.confirm']);
+        $r->post('imports/{id:[0-9]+}/discard', [ImportController::class, 'discard'], ['can:imports.upload']);
+
+        $r->get('snapshots', [SnapshotController::class, 'index'], ['can:snapshots.view']);
+        $r->get('snapshots/{id:[0-9]+}', [SnapshotController::class, 'show'], ['can:snapshots.view']);
+        $r->post('snapshots/{id:[0-9]+}/rebuild', [SnapshotController::class, 'rebuild'], ['can:snapshots.rebuild']);
+        $r->post('snapshots/{id:[0-9]+}/resolve', [SnapshotController::class, 'resolve'], ['can:snapshots.resolve_exceptions']);
+        $r->post('snapshots/{id:[0-9]+}/publish', [SnapshotController::class, 'publish'], ['can:snapshots.publish']);
+        $r->post('snapshots/{id:[0-9]+}/withdraw', [SnapshotController::class, 'withdraw'], ['can:snapshots.withdraw']);
+
+        $r->get('areas', [AreaController::class, 'index'], ['can:areas.edit']);
+        $r->post('areas/{level:county|constituency|ward}/{code:[0-9]+}', [AreaController::class, 'update'], ['can:areas.edit']);
+
+        $r->get('users', [UserController::class, 'index'], ['can:users.view']);
+        $r->get('users/new', [UserController::class, 'create'], ['can:users.manage']);
+        $r->post('users', [UserController::class, 'store'], ['can:users.manage']);
+        $r->get('users/{id:[0-9]+}', [UserController::class, 'edit'], ['can:users.view']);
+        $r->post('users/{id:[0-9]+}', [UserController::class, 'update'], ['can:users.manage']);
+
+        $r->get('roles', [RoleController::class, 'index'], ['can:roles.manage']);
+        $r->get('roles/new', [RoleController::class, 'create'], ['can:roles.manage']);
+        $r->post('roles', [RoleController::class, 'save'], ['can:roles.manage']);
+        $r->get('roles/{id:[0-9]+}', [RoleController::class, 'edit'], ['can:roles.manage']);
+        $r->post('roles/{id:[0-9]+}', [RoleController::class, 'save'], ['can:roles.manage']);
+        $r->post('roles/{id:[0-9]+}/delete', [RoleController::class, 'delete'], ['can:roles.manage']);
+
+        $r->get('audit', [AuditController::class, 'index'], ['can:audit.view']);
+        $r->get('api-clients', [ApiClientController::class, 'index'], ['can:api_clients.manage']);
+        $r->post('api-clients', [ApiClientController::class, 'store'], ['can:api_clients.manage']);
+        $r->post('api-clients/{id:[0-9]+}/toggle', [ApiClientController::class, 'toggle'], ['can:api_clients.manage']);
+    });
 
     return $r;
 };

@@ -1,0 +1,36 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}{{ u ? u.name : 'Add administrator' }}{% endblock %}
+{% block actions %}<a href="{{ admin_url('users') }}" class="btn btn-light">All administrators</a>{% endblock %}
+{% block content %}
+<form method="post" action="{{ admin_url(u ? 'users/' ~ u.id : 'users') }}" class="card card-body max-w-2xl space-y-4" autocomplete="off">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  <div>
+    <label class="label" for="name">Name</label>
+    <input class="input" id="name" name="name" required maxlength="120" value="{{ u.name ?? '' }}">
+  </div>
+  <div>
+    <label class="label" for="email">Email</label>
+    {% if u %}<input class="input bg-slate-50" id="email" value="{{ u.email }}" disabled><p class="mt-1 text-xs muted">The sign-in email cannot be changed. Add a new administrator instead.</p>
+    {% else %}<input class="input" id="email" name="email" type="email" required maxlength="190">{% endif %}
+  </div>
+  <div>
+    <label class="label" for="password">{{ u ? 'New password' : 'Password' }}</label>
+    <input class="input" id="password" name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" {{ u ? '' : 'required' }}>
+    <p class="mt-1 text-xs muted">At least 12 characters.{% if u %} Leave empty to keep the current password. Changing it signs them out everywhere.{% endif %}</p>
+  </div>
+  <fieldset>
+    <legend class="label">Roles</legend>
+    <div class="space-y-2">
+      {% for r in roles %}
+        <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="roles[]" value="{{ r.id }}" class="mt-1" {{ r.id in user_roles ? 'checked' }}>
+          <span><span class="font-semibold">{{ r.name }}</span>{% if r.description %} <span class="muted">— {{ r.description }}</span>{% endif %}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% if u %}
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" {{ u.is_active ? 'checked' }} {{ u.id == admin.id ? 'disabled' }}> Account is active</label>
+    {% if u.id == admin.id %}<input type="hidden" name="is_active" value="1"><p class="text-xs muted">You cannot disable your own account.</p>{% endif %}
+  {% endif %}
+  <button type="submit" class="btn btn-primary">{{ u ? 'Save' : 'Create administrator' }}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'admin/layout.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% import 'admin/_macros.html.twig' as m %}
+{% block title %}Snapshot {{ s.as_at_date|long_date }}{% endblock %}
+{% block actions %}
+  {% if s.status == 'published' %}<a href="/?snapshot={{ s.as_at_date }}" class="btn btn-light" target="_blank" rel="noopener">View on site</a>{% endif %}
+  <a href="{{ admin_url('snapshots') }}" class="btn btn-light">All snapshots</a>
+{% endblock %}
+{% block content %}
+<section class="card card-body">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 class="text-lg font-bold">{{ meta.title }}</h2>
+      <p class="text-sm muted">Statistics built {{ m.when(s.stats_built_at) }}{% if s.published_at %} · published {{ m.when(s.published_at) }}{% endif %}</p>
+    </div>
+    <div class="whitespace-nowrap">{{ m.snapshot_badges(s) }}</div>
+  </div>
+  <dl class="mt-4 grid grid-cols-2 gap-4 text-sm md:grid-cols-5">
+    <div><dt class="muted">Registered voters</dt><dd class="text-xl font-extrabold text-navy-900">{{ s.total_registered is not null ? s.total_registered|num : '—' }}</dd></div>
+    <div><dt class="muted">Expected total</dt><dd class="font-semibold">{{ s.expected_total is not null ? s.expected_total|num : 'not given' }}</dd></div>
+    <div><dt class="muted">Male / female</dt><dd class="font-semibold">{{ s.has_sex_breakdown ? s.male_voters|num ~ ' / ' ~ s.female_voters|num : 'not in source' }}</dd></div>
+    <div><dt class="muted">Aged 18–35</dt><dd class="font-semibold">{{ s.has_age_breakdown ? s.youth_voters|num : 'not in source' }}</dd></div>
+    <div><dt class="muted">Deepest level</dt><dd class="font-semibold">{{ s.deepest_level ?? '—' }}</dd></div>
+  </dl>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2 class="font-bold">Checks</h2>{% if 'snapshots.rebuild' in perms %}
+    <form method="post" action="{{ admin_url('snapshots/' ~ s.id ~ '/rebuild') }}"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="btn btn-light" type="submit">{{ ui.icon('refresh', 'h-4 w-4') }}Rebuild and check again</button></form>
+  {% endif %}</div>
+  <ul class="divide-y divide-slate-100">
+    {% for c in meta.validation ?? [] %}
+      <li class="flex items-start gap-3 px-5 py-3 text-sm">
+        <span class="chip shrink-0 {{ c.status == 'pass' ? 'bg-emerald-50 text-emerald-700' : (c.status == 'fail' ? 'bg-red-50 text-red-700' : 'bg-gold-50 text-gold-800') }}">{{ c.status }}</span>
+        <span><span class="font-semibold">{{ c.check|replace({'_': ' '})|capitalize }}.</span> {{ c.detail }}</span>
+      </li>
+    {% else %}
+      <li class="px-5 py-3 text-sm muted">Not checked yet. Rebuild the snapshot to run the checks.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if discrepancies|length %}
+<section class="card">
+  <div class="card-head"><h2 class="font-bold">Differences between IEBC files ({{ discrepancies|length }})</h2></div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Area</th><th>Files</th><th>Detail</th></tr></thead>
+      <tbody>{% for d in discrepancies %}<tr><td>{{ d.area_key }}</td><td>{{ d.level }} vs {{ d.other_level }}</td><td>{{ d.detail }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><h2 class="font-bold">Source documents</h2></div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>File</th><th>Level</th><th>Scope</th><th class="num">Areas</th><th class="num">Printed total</th><th>SHA-256</th></tr></thead>
+      <tbody>
+        {% for d in meta.source_documents ?? [] %}
+          <tr><td class="max-w-[16rem] truncate" title="{{ d.title }}">{{ d.file }}</td><td>{{ d.level }}</td><td>{{ d.scope }}</td><td class="num">{{ d.areas|num }}</td>
+            <td class="num">{{ d.printed_total is not null ? d.printed_total|num : '—' }}</td><td><code class="text-xs">{{ d.sha256|slice(0, 12) }}…</code></td></tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">No files loaded for this date.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if s.exception_note %}
+<section class="card card-body text-sm">
+  <h2 class="font-bold">Accepted exceptions</h2>
+  <p class="mt-2 whitespace-pre-line">{{ s.exception_note }}</p>
+  <p class="mt-2 muted">Accepted {{ m.when(s.exceptions_resolved_at) }}. This note is shown on the public About page.</p>
+</section>
+{% endif %}
+
+<div class="grid gap-6 lg:grid-cols-2">
+  {% if s.validation_status == 'exceptions' and 'snapshots.resolve_exceptions' in perms and s.status != 'published' %}
+  <section class="card">
+    <div class="card-head"><h2 class="font-bold">Accept the exceptions</h2></div>
+    <form method="post" action="{{ admin_url('snapshots/' ~ s.id ~ '/resolve') }}" class="card-body space-y-3">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <p class="text-sm">The checks found differences that only an administrator can decide on. Explain what they are and why the snapshot can still be published. The note is public.</p>
+      <label class="label" for="note">Note</label>
+      <textarea class="input" id="note" name="note" rows="4" minlength="10" maxlength="2000" required>{{ s.exception_note }}</textarea>
+      <button type="submit" class="btn btn-primary">Accept with this note</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if s.status != 'published' and 'snapshots.publish' in perms %}
+  <section class="card">
+    <div class="card-head"><h2 class="font-bold">Publish</h2></div>
+    {% set ready = s.validation_status == 'passed' or (s.validation_status == 'exceptions' and s.exception_note) %}
+    <form method="post" action="{{ admin_url('snapshots/' ~ s.id ~ '/publish') }}" class="card-body space-y-3">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% if not ready %}<div class="notice">This snapshot cannot be published yet: {{ s.validation_status == 'failed' ? 'its checks failed.' : (s.validation_status == 'pending' ? 'it has not been checked.' : 'its exceptions have not been accepted.') }}</div>{% endif %}
+      <label class="label" for="title">Public title (optional)</label>
+      <input class="input" id="title" name="title" maxlength="200" value="{{ s.title }}" placeholder="{{ meta.title }}">
+      <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" value="1" class="mt-1" required> <span>I have checked the totals and the report above.</span></label>
+      <button type="submit" class="btn btn-primary" {{ ready ? '' : 'disabled' }}>Publish</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if s.status == 'published' and 'snapshots.withdraw' in perms %}
+  <section class="card">
+    <div class="card-head"><h2 class="font-bold">Withdraw</h2></div>
+    <form method="post" action="{{ admin_url('snapshots/' ~ s.id ~ '/withdraw') }}" class="card-body space-y-3">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <p class="text-sm">Takes this snapshot off the public site and the API. The data is kept and can be published again.</p>
+      <label class="label" for="reason">Reason</label>
+      <input class="input" id="reason" name="reason" minlength="5" maxlength="500" required>
+      <button type="submit" class="btn btn-danger">Withdraw</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

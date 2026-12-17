@@ -1,0 +1,29 @@
+{% extends 'admin/layout.html.twig' %}
+{% import 'admin/_macros.html.twig' as m %}
+{% block title %}Snapshots{% endblock %}
+{% block content %}
+<p class="text-sm muted">One snapshot per IEBC date. Each is built from the files imported for that date, checked, and shown on the public site only once published. Older snapshots stay as they were.</p>
+<section class="card">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>As at</th><th>Title</th><th class="num">Registered</th><th class="num">Expected</th><th>Breakdowns</th><th>Deepest level</th><th>Status</th><th>Published</th></tr></thead>
+      <tbody>
+        {% for s in rows %}
+          <tr>
+            <td class="whitespace-nowrap"><a href="{{ admin_url('snapshots/' ~ s.id) }}">{{ s.as_at_date|long_date }}</a></td>
+            <td>{{ s.title ?: '—' }}</td>
+            <td class="num">{{ s.total_registered is not null ? s.total_registered|num : '—' }}</td>
+            <td class="num">{{ s.expected_total is not null ? s.expected_total|num : '—' }}</td>
+            <td>{{ [s.has_sex_breakdown ? 'sex', s.has_age_breakdown ? 'age']|filter(x => x)|join(', ') ?: 'total only' }}</td>
+            <td>{{ s.deepest_level ?? '—' }}</td>
+            <td class="whitespace-nowrap">{{ m.snapshot_badges(s) }}</td>
+            <td class="whitespace-nowrap">{{ m.when(s.published_at) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="muted">No snapshots yet. Import an IEBC file first.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

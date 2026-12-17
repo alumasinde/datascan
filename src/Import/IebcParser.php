@@ -133,7 +133,7 @@ final class IebcParser
         }
 
         if ($r->asAt === null) {
-            $r->errors[] = 'No "as at" date found in the document. Supply it with --as-at=YYYY-MM-DD.';
+            $r->errors[] = 'No "as at" date found in the document. Give the date the figures are as at (on the command line, --as-at=YYYY-MM-DD).';
         }
 
         (new Validator())->validate($r);

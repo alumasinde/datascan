@@ -1,0 +1,26 @@
+{% macro snapshot_badges(s) %}
+  {%- set st = {'draft': 'bg-slate-100 text-slate-700', 'published': 'bg-emerald-50 text-emerald-700', 'withdrawn': 'bg-red-50 text-red-700'} -%}
+  {%- set vs = {'pending': 'bg-slate-100 text-slate-700', 'passed': 'bg-emerald-50 text-emerald-700', 'exceptions': 'bg-gold-50 text-gold-800', 'failed': 'bg-red-50 text-red-700'} -%}
+  <span class="chip {{ st[s.status] ?? '' }}">{{ s.status|capitalize }}</span>
+  <span class="chip {{ vs[s.validation_status] ?? '' }}" title="{{ s.validation_label }}">{{ {'pending': 'Not checked', 'passed': 'Checks passed', 'exceptions': (s.exception_note ? 'Exceptions accepted' : 'Exceptions to review'), 'failed': 'Checks failed'}[s.validation_status] ?? s.validation_status }}</span>
+{% endmacro %}
+
+{% macro import_badge(status, label) %}
+  {%- set c = {'previewed': 'bg-brand-50 text-brand-700', 'imported': 'bg-emerald-50 text-emerald-700', 'imported_with_differences': 'bg-gold-50 text-gold-800',
+     'unchanged': 'bg-slate-100 text-slate-700', 'conflict': 'bg-red-50 text-red-700', 'rejected': 'bg-red-50 text-red-700', 'failed': 'bg-red-50 text-red-700', 'discarded': 'bg-slate-100 text-slate-500'} -%}
+  <span class="chip {{ c[status] ?? '' }}" title="{{ label }}">{{ label }}</span>
+{% endmacro %}
+
+{% macro pager(page, pages, base) %}
+  {% if pages > 1 %}
+  <nav class="flex items-center justify-between gap-2 text-sm" aria-label="Pages">
+    <span class="muted">Page {{ page }} of {{ pages }}</span>
+    <span class="flex gap-2">
+      {% if page > 1 %}<a class="btn btn-light" href="{{ base }}{{ 'page=' ~ (page - 1) }}">Previous</a>{% endif %}
+      {% if page < pages %}<a class="btn btn-light" href="{{ base }}{{ 'page=' ~ (page + 1) }}">Next</a>{% endif %}
+    </span>
+  </nav>
+  {% endif %}
+{% endmacro %}
+
+{% macro when(ts) %}{% if ts %}<time datetime="{{ ts|date('c', 'UTC') }}" title="{{ ts }} UTC">{{ ts|date('j M Y, H:i', 'UTC') }}</time>{% else %}<span class="muted">—</span>{% endif %}{% endmacro %}

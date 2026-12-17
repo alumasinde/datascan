@@ -1,0 +1,28 @@
+{% extends 'admin/layout.html.twig' %}
+{% import 'admin/_macros.html.twig' as m %}
+{% block title %}Administrators{% endblock %}
+{% block actions %}{% if 'users.manage' in perms %}<a href="{{ admin_url('users/new') }}" class="btn btn-primary">Add administrator</a>{% endif %}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th>Last sign-in</th></tr></thead>
+      <tbody>
+        {% for u in rows %}
+          <tr>
+            <td>{% if 'users.manage' in perms %}<a href="{{ admin_url('users/' ~ u.id) }}">{{ u.name }}</a>{% else %}{{ u.name }}{% endif %}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.roles ?: '—' }}</td>
+            <td>
+              {% if not u.is_active %}<span class="chip bg-slate-100 text-slate-600">Disabled</span>
+              {% elseif u.locked_until and u.locked_until|date('U', 'UTC') > 'now'|date('U') %}<span class="chip bg-red-50 text-red-700">Locked until {{ u.locked_until|date('H:i', 'UTC') }} UTC</span>
+              {% else %}<span class="chip bg-emerald-50 text-emerald-700">Active</span>{% endif %}
+            </td>
+            <td class="whitespace-nowrap">{{ m.when(u.last_login_at) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
