@@ -1,0 +1,14 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Command line tasks. Run `php bin/console help` for the list.
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+use App\Console\Console;
+use App\Core\App;
+
+$app = App::boot(dirname(__DIR__));
+exit((new Console($app))->run(array_slice($argv, 1)));

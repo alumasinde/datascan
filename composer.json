@@ -1,0 +1,25 @@
+{
+    "name": "albatech/kenya-voter-explorer",
+    "description": "Kenya Voter Explorer: public IEBC voter registration statistics, API and analysis platform.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "twig/twig": "^3.14"
+    },
+    "suggest": {
+        "ext-redis": "Use CACHE_DRIVER=redis",
+        "ext-zip": "Import .xlsx files"
+    },
+    "autoload": {
+        "psr-4": { "App\\": "src/" }
+    },
+    "scripts": {
+        "test": "php tests/run.php",
+        "lint": "find src bin public tests config -name '*.php' -print0 | xargs -0 -n1 php -l"
+    },
+    "config": { "sort-packages": true, "optimize-autoloader": true }
+}
