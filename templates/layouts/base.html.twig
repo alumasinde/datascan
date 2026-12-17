@@ -104,6 +104,18 @@
         </div>
       </header>
 
+      {% if snapshots|length %}
+      {# On phones the date picker gets a row of its own, so older snapshots stay reachable. #}
+      <form method="get" action="{{ current_path }}" class="no-print border-b border-slate-200 bg-white px-4 py-2 sm:hidden" data-autosubmit>
+        <label for="snapshot-pick-m" class="flex items-center gap-2 text-sm font-semibold text-navy-900">{{ ui.icon('calendar', 'h-4 w-4 shrink-0') }}<span class="shrink-0">Data as at</span>
+          <select id="snapshot-pick-m" name="snapshot" class="select min-w-0 flex-1 py-1.5 font-semibold text-navy-900">
+            {% for s in snapshots %}
+              <option value="{{ loop.first ? '' : s.as_at_date }}" {{ rs is defined and rs and rs.id == s.id ? 'selected' }}>{{ loop.first ? 'Latest · ' }}{{ s.as_at_date|long_date }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </form>
+      {% endif %}
       <main id="content" class="mx-auto max-w-[1500px] p-4 lg:p-6" data-nav-current="{{ nav }}">
         {% block content %}{% endblock %}
       </main>

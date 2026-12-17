@@ -21,18 +21,18 @@
 {% endmacro %}
 
 {# Gender donut + age bars for one area. o = official block, c = calculated block. #}
-{% macro distribution(o, c, meta, id) %}
+{% macro distribution(o, c, meta, id, cols = 'md:grid-cols-2') %}
   {% import _self as m %}
   {% if o.male is not null %}
-    <div class="grid gap-6 md:grid-cols-2">
+    <div class="grid gap-6 {{ cols }}">
       <div>
         <h3 class="mb-2 text-base font-semibold">Gender split</h3>
         <div class="flex items-center gap-4">
           <div class="relative h-44 w-44 shrink-0" aria-label="Registered voters by sex"
                data-chart="{{ {type: 'doughnut', labels: ['Male', 'Female', 'Other'], data: [o.male, o.female, o.others], colors: ['#1d6ae5', '#ec4899', '#94a3b8'], center: o.registered_voters|compact, centerSub: 'Total'}|json_attr }}"></div>
           <ul class="space-y-3 text-sm">
-            <li class="flex items-start gap-2"><span class="mt-1 h-3 w-3 rounded-full bg-male-500"></span><span>Male<br><strong class="text-lg text-navy-900">{{ c.male_share|pct }}</strong><br><span class="muted">{{ o.male|num }}</span></span></li>
-            <li class="flex items-start gap-2"><span class="mt-1 h-3 w-3 rounded-full bg-female-500"></span><span>Female<br><strong class="text-lg text-navy-900">{{ c.female_share|pct }}</strong><br><span class="muted">{{ o.female|num }}</span></span></li>
+            <li class="flex items-start gap-2"><span class="mt-1 h-3 w-3 rounded-full bg-male-500"></span><span>Male<br><strong class="whitespace-nowrap text-lg text-navy-900">{{ c.male_share|pct }}</strong><br><span class="muted">{{ o.male|num }}</span></span></li>
+            <li class="flex items-start gap-2"><span class="mt-1 h-3 w-3 rounded-full bg-female-500"></span><span>Female<br><strong class="whitespace-nowrap text-lg text-navy-900">{{ c.female_share|pct }}</strong><br><span class="muted">{{ o.female|num }}</span></span></li>
             {% if o.others %}<li class="muted">Other: {{ o.others|num }}</li>{% endif %}
           </ul>
         </div>
@@ -41,7 +41,7 @@
         <h3 class="mb-2 text-base font-semibold">Age groups</h3>
         {% if o.age_18_35 is not null %}
           {% set b = o.by_age_and_sex %}
-          <div class="h-44" aria-label="Registered voters by age group and sex"
+          <div class="h-52" aria-label="Registered voters by age group and sex"
                data-chart="{{ {type: 'bar', labels: ['18–35', '36 and over'], stacked: true, legend: true, legendPosition: 'bottom', format: 'num',
                   datasets: [
                     {label: 'Male', data: [b['18_35'].male, b['36_plus'].male], backgroundColor: '#1d6ae5'},

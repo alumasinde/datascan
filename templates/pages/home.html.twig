@@ -22,7 +22,7 @@
 <h1 class="sr-only">Kenya registered voters at a glance</h1>
 
 {# ---- KPI cards ---- #}
-<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Headline figures">
+<section class="kpi-grid" aria-label="Headline figures">
   <div class="kpi" style="--kpi-accent:#0b1f44">
     <span class="kpi-icon bg-navy-900">{{ ui.icon('users') }}</span>
     <div class="min-w-0">
@@ -36,7 +36,7 @@
     <div class="min-w-0">
       <div class="kpi-label">Youth Voters (18–35)</div>
       <div class="kpi-value">{{ off.age_18_35|num }}</div>
-      {% if calc.youth_share is not null %}<span class="chip bg-youth-50 text-youth-700">{{ calc.youth_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}
+      {% if calc.youth_share is not null %}<span class="chip bg-youth-50 text-youth-700">{{ calc.youth_share|pct }} of total</span>{% else %}<div class="kpi-note">No split in this IEBC file</div>{% endif %}
     </div>
   </div>
   <div class="kpi" style="--kpi-accent:#1d6ae5">
@@ -44,7 +44,7 @@
     <div class="min-w-0">
       <div class="kpi-label">Male Voters</div>
       <div class="kpi-value">{{ off.male|num }}</div>
-      {% if calc.male_share is not null %}<span class="chip bg-male-50 text-male-700">{{ calc.male_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}
+      {% if calc.male_share is not null %}<span class="chip bg-male-50 text-male-700">{{ calc.male_share|pct }} of total</span>{% else %}<div class="kpi-note">No split in this IEBC file</div>{% endif %}
     </div>
   </div>
   <div class="kpi" style="--kpi-accent:#ec4899">
@@ -52,7 +52,7 @@
     <div class="min-w-0">
       <div class="kpi-label">Female Voters</div>
       <div class="kpi-value">{{ off.female|num }}</div>
-      {% if calc.female_share is not null %}<span class="chip bg-female-50 text-female-700">{{ calc.female_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}
+      {% if calc.female_share is not null %}<span class="chip bg-female-50 text-female-700">{{ calc.female_share|pct }} of total</span>{% else %}<div class="kpi-note">No split in this IEBC file</div>{% endif %}
     </div>
   </div>
 </section>
@@ -70,16 +70,16 @@
     </div>
     <div class="card-body grid gap-4 lg:grid-cols-[1fr_17rem]">
       <div>
-        <div class="map" data-map data-level="county" data-metric="total" data-snapshot="{{ snap }}" data-panel="#area-panel" data-legend="#map-legend"
-             data-county="{{ selected ? selected.area.code }}" role="img" aria-label="Map of Kenya shaded by registered voters"></div>
-        <div class="mt-3 flex flex-wrap items-end gap-4">
-          <div><label class="label" for="map-metric">Shade by</label>
-            <select id="map-metric" class="select w-auto" data-map-metric data-no-autosubmit>
-              <option value="total">Registered voters</option><option value="youth">Voters aged 18–35</option>
-              <option value="youth_share">Youth share</option><option value="female_share">Female share</option>
-            </select></div>
-          <div id="map-legend" class="min-w-[10rem]"></div>
+        <div class="map-wrap">
+          <div class="map" data-map data-level="county" data-metric="total" data-snapshot="{{ snap }}" data-panel="#area-panel" data-legend="#map-legend"
+               data-county="{{ selected ? selected.area.code }}" role="region" aria-label="Map of Kenya. Pick an area from the list beside it to use the keyboard."></div>
+          <div id="map-legend" class="map-legend" aria-live="polite"></div>
         </div>
+        <div class="mt-3"><label class="label" for="map-metric">Shade by</label>
+          <select id="map-metric" class="select w-auto" data-map-metric data-no-autosubmit>
+            <option value="total">Registered voters</option><option value="youth">Voters aged 18–35</option>
+            <option value="youth_share">Youth share</option><option value="female_share">Female share</option>
+          </select></div>
       </div>
       <div>
         <label class="label" for="map-county">Selected area</label>
@@ -98,7 +98,8 @@
   <section class="card xl:col-span-5" aria-labelledby="dist-h">
     <div class="card-head">{{ ui.icon('chart') }}<h2 id="dist-h">Voter Distribution</h2><span class="ml-auto text-xs text-slate-300">As at {{ rs.as_at_date|long_date }}</span></div>
     <div class="card-body space-y-6">
-      {{ m.distribution(off, calc, meta, 'national') }}
+      {{ m.distribution(off, calc, meta, 'national', 'md:grid-cols-2 xl:grid-cols-1') }}
+      {% include 'partials/station-counts.html.twig' with {st: stations, total: off.registered_voters} %}
       <div>
         <h3 class="mb-2 text-base font-semibold">Registration trend</h3>
         {% if series.points|length > 1 %}

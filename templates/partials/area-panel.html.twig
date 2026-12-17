@@ -11,16 +11,23 @@
     <div class="text-3xl font-extrabold text-navy-950">{{ o.registered_voters|num }}</div>
     <div class="text-sm text-slate-600">Registered voters</div>
   </div>
+  {% if c.male_share is not null %}
   <div class="grid grid-cols-2 divide-x divide-slate-200 border-t border-slate-200 bg-white px-1 py-3 text-center">
     <div class="px-2">
       <div class="text-xl font-bold text-brand-700">{{ c.youth_share|pct }}</div>
       <div class="text-xs text-slate-600">Youth share<br>(18–35)</div>
     </div>
     <div class="px-2">
-      <div class="text-xl font-bold"><span class="text-navy-900">{{ c.male_share|pct }}</span> / <span class="text-female-600">{{ c.female_share|pct }}</span></div>
+      <div class="whitespace-nowrap text-lg font-bold"><span class="text-navy-900">{{ c.male_share|pct }}</span> / <span class="text-female-600">{{ c.female_share|pct }}</span></div>
       <div class="text-xs text-slate-600">Male / Female</div>
     </div>
   </div>
+  {% else %}
+  <div class="border-t border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+    {% if c.share_of_national is defined and c.share_of_national is not null %}<div class="text-xl font-bold text-brand-700">{{ c.share_of_national|pct(2) }}</div><div class="text-xs">of Kenya's registered voters</div>{% endif %}
+    <p class="mt-1 text-xs">IEBC's file for this date gives totals only, with no split by sex or age.</p>
+  </div>
+  {% endif %}
   {% if c.change_since_previous is defined %}
   <div class="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
     {{ m.change(c.change_since_previous.registered_voters_pct, 'since ' ~ p.previous_snapshot.as_at_date|month_year) }}

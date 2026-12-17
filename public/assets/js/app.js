@@ -30,9 +30,16 @@
     return loaded[src];
   }
   function loadCss(href) {
-    if (!document.querySelector('link[href="' + href + '"]')) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+    if (!loaded[href]) {
+      loaded[href] = new Promise((resolve) => {
+        const have = document.querySelector('link[href="' + href + '"]');
+        if (have) { resolve(); return; }
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href;
+        l.onload = resolve; l.onerror = resolve; // draw anyway: the map works unstyled
+        document.head.appendChild(l);
+      });
     }
+    return loaded[href];
   }
   const asset = (p) => (document.querySelector('meta[name="asset-base"]')?.content || '/assets/') + p;
 
@@ -172,8 +179,11 @@
   function initMaps(root) {
     const maps = root.querySelectorAll('[data-map]');
     if (!maps.length) return;
-    loadCss(asset('vendor/leaflet/leaflet.css'));
-    loadScript(asset('vendor/leaflet/leaflet.js')).then(() => maps.forEach(setupMap));
+    maps.forEach((el) => { if (!el._kve) el.classList.add('is-loading'); });
+    // Leaflet measures its container on start, so its stylesheet must be in place first.
+    Promise.all([loadCss(asset('vendor/leaflet/leaflet.css')), loadScript(asset('vendor/leaflet/leaflet.js'))])
+      .then(() => maps.forEach(setupMap))
+      .catch(() => maps.forEach((el) => { el.classList.remove('is-loading'); el.innerHTML = '<p class="muted p-4">The map could not be loaded. The tables on this page hold the same figures.</p>'; }));
   }
 
   function setupMap(el) {
@@ -194,6 +204,18 @@
     const map = L.map(el, { zoomSnap: 0.25, scrollWheelZoom: false, attributionControl: true, preferCanvas: true });
     map.attributionControl.setPrefix(false).addAttribution('Boundaries: <a href="https://www.geoboundaries.org" target="_blank" rel="noopener">geoBoundaries</a>');
     el._kve = { map, st };
+    // Keep the shapes filling the box when the layout changes (sidebar, rotation, resize).
+    if (window.ResizeObserver) {
+      let t;
+      new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { map.invalidateSize(); if (st.layer && !st.zoomed) fit(); }, 120); }).observe(el);
+    }
+    // A zoom the reader made is kept on resize; only our own fitting is redone.
+    map.on('zoomstart', () => { if (!st.fitting) st.zoomed = true; });
+    function fit() {
+      st.fitting = true;
+      map.fitBounds(st.layer.getBounds(), { padding: [12, 12], animate: false });
+      setTimeout(() => { st.fitting = false; }, 300);
+    }
     const controls = el.closest('[data-map-scope]') || document;
 
     function geoUrl() {
@@ -241,6 +263,7 @@
       Promise.all([getJson(geoUrl()), fetch(valuesUrl()).then((r) => r.json())]).then(([geo, vals]) => {
         const data = vals.data || { values: {}, breaks: [], available: false };
         if (st.layer) map.removeLayer(st.layer);
+        st.selected = null;
         const style = (f) => ({ fillColor: colour(data.values[f.properties.code], data.breaks), fillOpacity: 0.9, color: '#ffffff', weight: st.level === 'county' ? 1.2 : 0.6 });
         st.layer = L.geoJSON(geo, {
           style,
@@ -253,7 +276,9 @@
           },
         }).addTo(map);
         legend(data.breaks, data.available);
-        map.fitBounds(st.layer.getBounds(), { padding: [8, 8] });
+        map.invalidateSize();
+        st.zoomed = false;
+        fit();
         if (st.focus) {
           st.layer.eachLayer((l) => { if (l.feature.properties.code === st.focus) { highlight(l); } });
         }
@@ -315,6 +340,22 @@
       .catch(() => alert('Sorry, the image could not be created in this browser.'))
       .finally(() => { btn.disabled = false; btn.innerHTML = label; });
   }
+
+  // ---- filter a long list as you type -------------------------------------------------------
+  document.addEventListener('input', (e) => {
+    const box = e.target.closest('[data-filter]');
+    if (!box) return;
+    const list = document.querySelector(box.dataset.filter);
+    if (!list) return;
+    const q = box.value.trim().toLowerCase();
+    let shown = 0;
+    list.querySelectorAll('[data-filter-item]').forEach((it) => {
+      const hit = !q || it.textContent.toLowerCase().includes(q);
+      it.hidden = !hit; if (hit) shown++;
+    });
+    const empty = list.querySelector('[data-filter-empty]');
+    if (empty) empty.classList.toggle('hidden', shown > 0);
+  });
 
   // ---- lifecycle ---------------------------------------------------------------------------
   function init(root) { initCharts(root); initMaps(root); fitShareCards(root); }

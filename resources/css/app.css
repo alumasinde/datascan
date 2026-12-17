@@ -30,12 +30,15 @@
   .card-head svg { @apply h-5 w-5 text-white; }
   .card-body { @apply p-4; }
 
-  .kpi { @apply relative flex items-center gap-4 overflow-hidden rounded-xl bg-white p-4 shadow-card ring-1 ring-slate-200/70; }
+  .kpi-grid { @apply grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4; }
+  .kpi { @apply relative flex items-center gap-3 overflow-hidden rounded-xl bg-white p-3 shadow-card ring-1 ring-slate-200/70 sm:gap-4 sm:p-4; container-type: inline-size; }
   .kpi::before { content: ""; @apply absolute inset-y-0 left-0 w-1; background: var(--kpi-accent, theme('colors.brand.600')); }
-  .kpi-icon { @apply flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white; }
-  .kpi-icon svg { @apply h-7 w-7; }
-  .kpi-label { @apply text-sm font-semibold text-navy-900; }
-  .kpi-value { @apply text-2xl font-extrabold leading-tight text-navy-950 xl:text-[1.9rem]; }
+  .kpi-icon { @apply hidden h-12 w-12 shrink-0 items-center justify-center rounded-full text-white sm:flex 2xl:h-14 2xl:w-14; }
+  .kpi-icon svg { @apply h-6 w-6 2xl:h-7 2xl:w-7; }
+  .kpi-label { @apply text-xs font-semibold leading-snug text-navy-900 sm:text-sm; }
+  /* Sized to the card, so 8-digit totals never spill out of four cards in a row. */
+  .kpi-value { @apply font-extrabold leading-tight tracking-tight text-navy-950; font-size: clamp(1.1rem, 10cqi, 1.9rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kpi-note { @apply mt-0.5 text-xs leading-snug text-slate-500; }
   .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 
   /* controls */
@@ -81,8 +84,12 @@
 
   /* map */
   .map { @apply h-[22rem] w-full rounded-lg bg-slate-50 md:h-[26rem]; }
-  .map.leaflet-container { background: theme('colors.slate.50'); font: inherit; }
+  .map.leaflet-container { background: theme('colors.slate.50'); font-family: inherit; font-size: 0.75rem; }
+  .map .leaflet-control-attribution { @apply rounded-tl bg-white/80 px-1.5 text-[0.7rem] text-slate-500; }
+  .map .leaflet-tooltip { @apply rounded-md border-0 px-2.5 py-1.5 text-xs shadow-lg; }
   .legend-swatch { @apply inline-block h-3.5 w-3.5 rounded-sm align-middle; }
+  .map-wrap { @apply relative; }
+  .map-legend { @apply pointer-events-none absolute bottom-3 left-3 z-[500] rounded-lg bg-white/90 px-3 py-2 shadow ring-1 ring-slate-200 empty:hidden; }
 
   /* share graphics: fixed pixel sizes, previewed scaled down */
   .share-stage { @apply relative w-full overflow-hidden rounded-lg bg-slate-200; }
@@ -95,7 +102,15 @@
 
   .htmx-indicator { opacity: 0; transition: opacity .2s; }
   .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
-  .is-loading { @apply pointer-events-none opacity-60; }
+  /* Loading: dim the block and show a spinner in its middle. */
+  .is-loading { @apply pointer-events-none relative; }
+  .is-loading > * { @apply opacity-50 transition-opacity; }
+  .is-loading::after { content: ""; @apply absolute left-1/2 top-1/2 z-[1000] -ml-4 -mt-4 h-8 w-8 animate-spin rounded-full border-[3px] border-slate-200 border-t-brand-600; }
+  #page.htmx-request main { @apply opacity-70 transition-opacity; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
 @media print {
