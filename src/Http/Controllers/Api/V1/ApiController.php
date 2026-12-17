@@ -201,11 +201,7 @@ final class ApiController
                 'code' => $r['id'],
                 'name' => $r['name'],
                 'within' => $r['parent_name'],
-                'path' => match ($r['level']) {
-                    'county' => '/counties/' . $r['slug'],
-                    'constituency' => '/counties/' . $r['county_slug'] . '/constituencies/' . $r['slug'],
-                    default => '/counties/' . $r['county_slug'] . '/wards/' . $r['slug'],
-                },
+                'path' => $r['path'],
             ], $this->areas->search($q, 15));
             return ['data' => $items, 'meta' => $this->baseMeta()];
         });

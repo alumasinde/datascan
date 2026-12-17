@@ -1,0 +1,116 @@
+{% import 'components/icons.html.twig' as ui %}
+{%- set sq = snapshot_query ? '?' ~ snapshot_query : '' -%}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title ?? app.name }}{% endblock %}{% if (title ?? '') != app.name %} · {{ app.name }}{% endif %}</title>
+  <meta name="description" content="{% block description %}Explore official IEBC voter registration figures for Kenya by county, constituency and ward: totals, youth and gender breakdowns, rankings, comparisons and growth.{% endblock %}">
+  <meta name="robots" content="{{ robots }}">
+  <link rel="canonical" href="{{ canonical }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ app.name }}">
+  <meta property="og:title" content="{{ block('title') }}">
+  <meta property="og:description" content="{{ block('description')|trim }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#0b1f44">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"selfRequestsOnly":true,"historyCacheSize":5}'>
+  <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  {% block head %}{% endblock %}
+  {% block jsonld %}{% endblock %}
+  <script src="{{ asset('vendor/htmx.min.js') }}" defer></script>
+  <script src="{{ asset('vendor/chart.umd.min.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+  <script src="{{ asset('js/app.js') }}" defer></script>
+</head>
+<body hx-boost="true" hx-target="#page" hx-select="#page" hx-swap="outerHTML show:window:top" hx-indicator="#nav-progress">
+  <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
+  <div id="nav-progress" class="htmx-indicator fixed inset-x-0 top-0 z-50 h-1 bg-gold-400"></div>
+
+  <aside class="sidebar -translate-x-full lg:translate-x-0" id="sidebar" aria-label="Main navigation">
+    <a href="/{{ sq }}" class="flex flex-col items-center gap-1 px-6 pb-6 pt-6 text-center text-white no-underline hover:text-white">
+      {{ ui.logo('h-11 w-11') }}
+      <span class="text-[1.55rem] font-extrabold leading-tight">{{ app.name|split(' ')|slice(0, 1)|join(' ') }}<br>{{ app.name|split(' ')|slice(1)|join(' ') }}</span>
+      <span class="text-xs text-slate-300">{{ app.tagline }}</span>
+    </a>
+    <nav class="flex-1 overflow-y-auto" hx-boost="true">
+      {% set nav_items = [
+        ['overview', '/', 'overview', 'Overview'],
+        ['explore', '/explore', 'pin', 'Explore Kenya'],
+        ['compare', '/compare', 'scale', 'Comparisons'],
+        ['trends', '/trends', 'trend', 'Growth & Trends'],
+        ['rankings', '/rankings', 'trophy', 'Rankings'],
+        ['share', '/share', 'image', 'Share & Export'],
+        ['developers', '/developers', 'code', 'Developer API'],
+      ] %}
+      {% for it in nav_items %}
+        <a href="{{ it[1] }}{{ sq }}" data-nav="{{ it[0] }}" class="sidebar-link {{ nav == it[0] ? 'is-active' }}" {% if nav == it[0] %}aria-current="page"{% endif %}>{{ ui.icon(it[2]) }}{{ it[3] }}</a>
+      {% endfor %}
+      <div class="mx-6 my-4 border-t border-navy-700"></div>
+      <a href="/about" data-nav="about" class="sidebar-link {{ nav == 'about' ? 'is-active' }}">{{ ui.icon('info') }}About</a>
+      <a href="/help" data-nav="help" class="sidebar-link {{ nav == 'help' ? 'is-active' }}">{{ ui.icon('help') }}Help</a>
+      <div class="mt-6 px-0">{{ ui.flag('block w-full') }}</div>
+    </nav>
+    <div class="flex items-start gap-2 px-6 py-5 text-xs text-slate-300">
+      {{ ui.icon('check', 'h-5 w-5 text-emerald-400 shrink-0') }}
+      <div>
+        <div class="font-semibold text-white">Powered by {{ app.source_label }} data</div>
+        {% if snapshots|length %}<div>Latest data: {{ snapshots[0].as_at_date|month_year }}</div>{% endif %}
+      </div>
+    </div>
+  </aside>
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-navy-950/50 lg:hidden"></div>
+
+  <div class="main lg:ml-64">
+    <div id="page">
+      <header class="topbar no-print">
+        <button type="button" class="rounded-md p-2 text-navy-900 hover:bg-slate-100 lg:hidden" data-toggle-sidebar aria-label="Open menu" aria-controls="sidebar">{{ ui.icon('menu', 'h-6 w-6') }}</button>
+        <div class="relative min-w-0 flex-1 max-w-xl">
+          <form action="/search" method="get" role="search" hx-boost="false">
+            <label for="q" class="sr-only">Search county, constituency or ward</label>
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">{{ ui.icon('search') }}</span>
+            <input id="q" name="q" type="search" autocomplete="off" placeholder="Search county, constituency or ward…" class="input rounded-full pl-10"
+              hx-get="/search" hx-trigger="input changed delay:250ms, search" hx-target="#search-results" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" hx-indicator="none" minlength="2" maxlength="60">
+          </form>
+          <div id="search-results" class="absolute left-0 right-0 top-full z-40 mt-1"></div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          {% if snapshots|length %}
+          <form method="get" action="{{ current_path }}" class="hidden sm:block" data-autosubmit>
+            <label for="snapshot-pick" class="sr-only">Snapshot</label>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-navy-900">{{ ui.icon('calendar', 'h-4 w-4') }}</span>
+              <select id="snapshot-pick" name="snapshot" class="select rounded-full pl-9 pr-8 font-semibold text-navy-900">
+                {% for s in snapshots %}
+                  <option value="{{ loop.first ? '' : s.as_at_date }}" {{ rs is defined and rs and rs.id == s.id ? 'selected' }}>{{ loop.first ? 'Latest · ' }}{{ s.as_at_date|long_date }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </form>
+          <details class="relative" data-dropdown>
+            <summary class="btn btn-navy cursor-pointer list-none rounded-full">{{ ui.icon('download') }}<span class="hidden sm:inline">Download Data</span>{{ ui.icon('chevron') }}</summary>
+            <div class="absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-lg bg-white text-sm shadow-xl ring-1 ring-slate-200">
+              {% set snapq = rs is defined and rs and snapshot_query ? '&' ~ snapshot_query : '' %}
+              <a class="block px-4 py-2.5 no-underline hover:bg-slate-50" href="/api/v1/exports/csv?level=county&include_special=1{{ snapq }}" hx-boost="false" download>Counties (CSV)</a>
+              <a class="block px-4 py-2.5 no-underline hover:bg-slate-50" href="/api/v1/exports/csv?level=constituency{{ snapq }}" hx-boost="false" download>Constituencies (CSV)</a>
+              <a class="block px-4 py-2.5 no-underline hover:bg-slate-50" href="/api/v1/exports/csv?level=ward{{ snapq }}" hx-boost="false" download>Wards (CSV)</a>
+              <a class="block border-t border-slate-100 px-4 py-2.5 no-underline hover:bg-slate-50" href="/share{{ sq }}">More exports and graphics</a>
+            </div>
+          </details>
+          {% endif %}
+        </div>
+      </header>
+
+      <main id="content" class="mx-auto max-w-[1500px] p-4 lg:p-6" data-nav-current="{{ nav }}">
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="mx-auto max-w-[1500px] px-4 pb-8 text-xs text-slate-500 lg:px-6">
+        <p>Figures are from the Independent Electoral and Boundaries Commission (IEBC) registers as published. {{ app.name }} is an independent analysis site and is not run by or affiliated with the IEBC. <a href="/about">Sources and method</a> · <a href="/developers">API</a> · <a href="/sitemap.xml" hx-boost="false">Sitemap</a></p>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

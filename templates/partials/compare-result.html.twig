@@ -1,0 +1,38 @@
+{% import 'components/macros.html.twig' as m %}
+{% set sq = snapshot_query ? '?' ~ snapshot_query : '' %}
+<div id="compare-result">
+{% if result %}
+  {% set items = result.items %}
+  {% set colors = ['#1d55d4', '#f2bd36', '#0b1f44', '#ec4899'] %}
+  <div class="card overflow-x-auto">
+    <table class="table">
+      <thead><tr><th scope="col">Measure</th>{% for it in items %}<th scope="col" class="num"><a href="{{ it.area.path }}{{ sq }}">{{ it.area.name }}</a>{% if level != 'county' %}<div class="font-normal normal-case tracking-normal text-slate-500">{{ it.area.county.name }}</div>{% endif %}</th>{% endfor %}</tr></thead>
+      <tbody>
+        <tr><th scope="row" class="font-medium">Registered voters <span class="badge-official">Official</span></th>{% for it in items %}<td class="num font-semibold">{{ it.official.registered_voters|num }}</td>{% endfor %}</tr>
+        <tr><th scope="row" class="font-medium">Male</th>{% for it in items %}<td class="num">{{ it.official.male|num }}</td>{% endfor %}</tr>
+        <tr><th scope="row" class="font-medium">Female</th>{% for it in items %}<td class="num">{{ it.official.female|num }}</td>{% endfor %}</tr>
+        <tr><th scope="row" class="font-medium">Aged 18–35</th>{% for it in items %}<td class="num">{{ it.official.age_18_35|num }}</td>{% endfor %}</tr>
+        <tr><th scope="row" class="font-medium">Aged 36 and over</th>{% for it in items %}<td class="num">{{ it.official.age_36_plus|num }}</td>{% endfor %}</tr>
+        <tr><th scope="row" class="font-medium">Youth share <span class="badge-calculated">Calculated</span></th>{% for it in items %}<td class="num">{{ it.calculated.youth_share|pct }}</td>{% endfor %}</tr>
+        <tr><th scope="row" class="font-medium">Female share</th>{% for it in items %}<td class="num">{{ it.calculated.female_share|pct }}</td>{% endfor %}</tr>
+        <tr><th scope="row" class="font-medium">Share of Kenya</th>{% for it in items %}<td class="num">{{ it.calculated.share_of_national|pct(2) }}</td>{% endfor %}</tr>
+        {% if result.previous_snapshot %}
+        <tr><th scope="row" class="font-medium">Change since {{ result.previous_snapshot|month_year }}</th>{% for it in items %}<td class="num">{{ (it.calculated.change_since_previous.registered_voters_pct ?? null)|signed_pct }}</td>{% endfor %}</tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-5 grid gap-5 lg:grid-cols-2">
+    <section class="card"><div class="card-head"><h2>Registered voters</h2></div><div class="card-body">
+      <div class="h-64" aria-label="Registered voters compared" data-chart="{{ {type: 'bar', labels: items|map(i => i.area.name), format: 'compact', valueLabels: true,
+        datasets: [{label: 'Registered voters', data: items|map(i => i.official.registered_voters), backgroundColor: colors|slice(0, items|length)}]}|json_attr }}"></div></div></section>
+    {% if items|filter(i => i.calculated.youth_share is null)|length == 0 %}
+    <section class="card"><div class="card-head"><h2>Youth, male and female shares</h2></div><div class="card-body">
+      <div class="h-64" aria-label="Shares compared" data-chart="{{ {type: 'bar', labels: ['Youth 18–35', 'Male', 'Female'], format: 'pct', legend: true, legendPosition: 'bottom',
+        datasets: items|map((i, k) => {label: i.area.name, data: [i.calculated.youth_share, i.calculated.male_share, i.calculated.female_share], backgroundColor: colors[k]})}|json_attr }}"></div></div></section>
+    {% endif %}
+  </div>
+{% else %}
+  <p class="card p-6 text-slate-600">Pick at least two areas to compare.</p>
+{% endif %}
+</div>

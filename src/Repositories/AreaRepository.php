@@ -121,7 +121,15 @@ final class AreaRepository
                  FROM wards w JOIN constituencies cn ON cn.id = w.constituency_id JOIN counties c ON c.id = cn.county_id
                  WHERE w.display_name LIKE ? OR w.name LIKE ?)
                 ORDER BY starts DESC, lvl, name LIMIT " . max(1, min(50, $limit));
-        return $this->db->all($sql, [$prefix, $like, $like, $prefix, $like, $like, $prefix, $like, $like]);
+        $rows = $this->db->all($sql, [$prefix, $like, $like, $prefix, $like, $like, $prefix, $like, $like]);
+        foreach ($rows as &$r) {
+            $r['path'] = match ($r['level']) {
+                'county' => '/counties/' . $r['slug'],
+                'constituency' => '/counties/' . $r['county_slug'] . '/constituencies/' . $r['slug'],
+                default => '/counties/' . $r['county_slug'] . '/wards/' . $r['slug'],
+            };
+        }
+        return $rows;
     }
 
     /**

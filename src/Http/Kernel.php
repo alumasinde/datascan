@@ -105,7 +105,9 @@ final class Kernel
         try {
             $admin = str_starts_with($req->path, '/' . $this->app->config->adminPrefix() . '/');
             $tpl = $admin ? 'admin/error.html.twig' : 'pages/error.html.twig';
-            $html = $this->app->get(View::class)->render($tpl, ['status' => $status, 'message' => $message]);
+            $html = $this->app->get(View::class)->render($tpl, ['status' => $status, 'message' => $message,
+                'nav' => '', 'rs' => null, 'snapshots' => [], 'snapshot_query' => '', 'current_path' => $req->path,
+                'canonical' => $this->app->config->appUrl() . $req->path, 'robots' => 'noindex, follow', 'is_htmx' => $req->isHtmx()]);
         } catch (\Throwable $e) {
             $this->log($e);
             $html = '<!doctype html><title>Error</title><p>' . htmlspecialchars($message) . '</p>';

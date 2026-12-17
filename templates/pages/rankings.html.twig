@@ -1,0 +1,24 @@
+{% extends 'layouts/base.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% import 'components/macros.html.twig' as m %}
+{% block title %}{{ m.level_label(level, true) }} ranked by {{ metrics[metric]|lower }}{% endblock %}
+{% block description %}Kenya's {{ m.level_label(level, true)|lower }} ranked by {{ metrics[metric]|lower }}, from the IEBC register as at {{ rs.as_at_date|long_date }}.{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-extrabold text-navy-950">Rankings</h1>
+<p class="muted mb-4">{{ m.level_label(level, true) }} ranked by {{ metrics[metric]|lower }}, IEBC register as at {{ rs.as_at_date|long_date }}. Diaspora and prisons are left out.</p>
+<form action="/rankings" method="get" class="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5" data-autosubmit>
+  {% if snapshot_query %}<input type="hidden" name="snapshot" value="{{ rs.as_at_date }}">{% endif %}
+  <div><label class="label" for="r-level">Level</label><select id="r-level" name="level" class="select">
+    {% for lv in ['county', 'constituency', 'ward'] %}<option value="{{ lv }}" {{ level == lv ? 'selected' }}>{{ m.level_label(lv, true) }}</option>{% endfor %}</select></div>
+  <div><label class="label" for="r-metric">Rank by</label><select id="r-metric" name="metric" class="select">
+    {% for k, label in metrics %}<option value="{{ k }}" {{ metric == k ? 'selected' }}>{{ label }}</option>{% endfor %}</select></div>
+  <div><label class="label" for="r-order">Order</label><select id="r-order" name="order" class="select">
+    <option value="desc" {{ order == 'desc' ? 'selected' }}>Highest first</option><option value="asc" {{ order == 'asc' ? 'selected' }}>Lowest first</option></select></div>
+  <div class="lg:col-span-2"><label class="label" for="r-county">Within county</label><select id="r-county" name="county" class="select" {{ level == 'county' ? 'disabled' }}>
+    <option value="">All of Kenya</option>
+    {% for it in counties %}<option value="{{ it.area.code }}" {{ county and county.iebc_code == it.area.code ? 'selected' }}>{{ it.area.name }}</option>{% endfor %}</select></div>
+  <noscript><button class="btn btn-primary" type="submit">Apply</button></noscript>
+</form>
+{% include 'partials/rankings-table.html.twig' %}
+<p class="muted mt-3"><a href="/api/v1/exports/csv?level={{ level }}&sort={{ metric }}&order={{ order }}{{ county ? '&county_id=' ~ county.iebc_code }}{{ snapshot_query ? '&' ~ snapshot_query }}" hx-boost="false" download>Download the full ranking as CSV</a></p>
+{% endblock %}

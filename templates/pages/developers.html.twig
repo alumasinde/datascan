@@ -1,0 +1,70 @@
+{% extends 'layouts/base.html.twig' %}
+{% block title %}Developer API{% endblock %}
+{% block description %}Free read-only JSON API for Kenya's IEBC voter registration figures by county, constituency and ward, with rankings, comparisons, growth and CSV export.{% endblock %}
+{% block content %}
+{% set base = app.url ~ '/api/v1' %}
+<div class="prose-page !max-w-4xl">
+  <h1 class="text-2xl font-extrabold text-navy-950">Developer API</h1>
+  <p>A read-only JSON API at <code>{{ base }}</code>. No key is needed. Every response says which snapshot it comes from and keeps <code>official</code> IEBC counts apart from <code>calculated</code> figures. Missing breakdowns are <code>null</code>, never estimates. There is no personal voter data.</p>
+
+  <h2>Limits and conventions</h2>
+  <ul>
+    <li>{{ rate_limit }} requests a minute per IP address. Headers <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and <code>Retry-After</code> tell you where you stand; going over returns <code>429</code>.</li>
+    <li>Lists take <code>page</code> and <code>limit</code> (at most {{ max_page }}), <code>sort</code> and <code>order</code>. Responses include <code>meta.pagination</code> and <code>links</code>.</li>
+    <li>Add <code>snapshot=YYYY-MM-DD</code> to any request for an earlier register. Without it you get the latest published one.</li>
+    <li>Areas are identified by IEBC code (county <code>047</code>, constituency <code>288</code>, ward <code>1424</code>) or by slug with <code>county_id</code>.</li>
+    <li>Ratios are fractions: <code>0.3876</code> means 38.76%.</li>
+    <li>Errors return <code>{"error": {"code", "message", "details"}}</code> with status 404, 405, 422 or 429.</li>
+    <li>Responses are cached for five minutes and carry an <code>ETag</code>.</li>
+  </ul>
+
+  <h2>Endpoints</h2>
+  <div class="card not-prose overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">Endpoint</th><th scope="col">What it returns</th></tr></thead>
+    <tbody>
+      {% for e in [
+        ['/overview', 'National totals, shares, change since the previous snapshot, area counts'],
+        ['/snapshots', 'Published snapshots'], ['/snapshots/{id or date}', 'One snapshot with its source documents and checks'],
+        ['/counties', 'Counties. Filters: include_special=1 adds diaspora and prisons'],
+        ['/counties/{code or slug}', 'One county with ranks and its constituencies'],
+        ['/constituencies?county_id=47', 'Constituencies, optionally in one county'],
+        ['/constituencies/{code}', 'One constituency with ranks and its wards'],
+        ['/wards?county_id=47&sort=youth_share&order=desc&page=1&limit=20', 'Wards, filtered by county_id or constituency_id'],
+        ['/wards/{code}', 'One ward with ranks'],
+        ['/rankings?level=constituency&metric=female_share', 'Areas ranked by a measure with their position'],
+        ['/comparisons?level=county&ids=47,22,32', 'Two to six areas side by side'],
+        ['/trends?level=county&id=47', 'One area (or level=national) across every published snapshot'],
+        ['/trends/growth?from=2022-06-21&to=2026-12-08&level=county', 'Change between two snapshots, sortable by change_pct or change'],
+        ['/map?level=county&metric=youth_share', 'Values by IEBC code with colour breaks, for choropleth maps'],
+        ['/search?q=kibra', 'Areas whose names match'],
+        ['/exports/csv?level=ward&county_id=47', 'The listing as a CSV file'],
+      ] %}
+        <tr><td class="whitespace-nowrap font-mono text-xs"><a href="/api/v1{{ e[0]|replace({'{id or date}': '2026-12-08', '{code or slug}': '047', '{code}': e[0] starts with '/wards' ? '1424' : '288'}) }}" hx-boost="false">{{ e[0] }}</a></td><td>{{ e[1] }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p>Sort and rank measures: <code>total</code>, <code>male</code>, <code>female</code>, <code>youth</code>, <code>age_36_plus</code>, <code>youth_share</code>, <code>female_share</code>, <code>male_share</code>, <code>name</code>.</p>
+
+  <h2>Example</h2>
+  <pre><code>curl "{{ base }}/wards?county_id=47&amp;sort=youth_share&amp;order=desc&amp;limit=2"</code></pre>
+  <pre><code>{
+  "data": [
+    {
+      "area": {"level": "ward", "code": "1424", "name": "…", "county": {…}, "constituency": {…}, "path": "/counties/…"},
+      "official": {"registered_voters": …, "male": …, "female": …, "others": …, "age_18_35": …, "age_36_plus": …, "by_age_and_sex": {…}},
+      "calculated": {"youth_share": …, "female_share": …, "male_share": …, "share_of_national": …, "share_of_county": …}
+    }
+  ],
+  "meta": {"snapshot": {"id": 1, "as_at_date": "…"}, "source": "IEBC", "pagination": {"page": 1, "limit": 2, "total": …, "pages": …}},
+  "links": {"self": "…", "next": "…"}
+}</code></pre>
+
+  <h2>Map outlines</h2>
+  <p>GeoJSON outlines keyed by IEBC code are at <code>/geo/counties.geojson</code>, <code>/geo/constituencies.geojson</code> and <code>/geo/wards/{county code}.geojson</code>. See <a href="/about">About</a> for their sources and licences.</p>
+
+  <h2>Versioning</h2>
+  <p>Version 1 will not change in ways that break clients. New fields may be added. Anything that would break a client will go under <code>/api/v2</code>.</p>
+</div>
+{% endblock %}

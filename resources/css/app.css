@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---- Kenya Voter Explorer: components on top of Tailwind ---------------------------------- */
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-slate-100 text-slate-800 antialiased; font-feature-settings: "tnum" 1; }
+  a { @apply text-brand-700; }
+  a:hover { @apply text-brand-800; }
+  h1, h2, h3 { @apply text-navy-900; }
+  :focus-visible { outline: 3px solid theme('colors.gold.400'); outline-offset: 2px; }
+  [x-cloak], [hidden] { display: none !important; }
+}
+
+@layer components {
+  /* layout */
+  .sidebar { @apply fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-navy-900 text-white transition-transform duration-200; }
+  .sidebar-link { @apply flex items-center gap-3 px-6 py-3 text-[0.95rem] font-medium text-slate-200 no-underline transition-colors; }
+  .sidebar-link:hover { @apply bg-navy-800 text-white; }
+  .sidebar-link.is-active { @apply bg-gold-400/90 text-navy-950; box-shadow: inset 4px 0 0 theme('colors.gold.600'); }
+  .sidebar-link svg { @apply h-5 w-5 shrink-0; }
+  .topbar { @apply sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:px-6; }
+
+  /* cards */
+  .card { @apply rounded-xl bg-white shadow-card ring-1 ring-slate-200/70; }
+  .card-head { @apply flex items-center gap-3 rounded-t-xl bg-navy-900 px-4 py-3 text-white; }
+  .card-head h2, .card-head h3 { @apply text-base font-semibold text-white; }
+  .card-head svg { @apply h-5 w-5 text-white; }
+  .card-body { @apply p-4; }
+
+  .kpi { @apply relative flex items-center gap-4 overflow-hidden rounded-xl bg-white p-4 shadow-card ring-1 ring-slate-200/70; }
+  .kpi::before { content: ""; @apply absolute inset-y-0 left-0 w-1; background: var(--kpi-accent, theme('colors.brand.600')); }
+  .kpi-icon { @apply flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white; }
+  .kpi-icon svg { @apply h-7 w-7; }
+  .kpi-label { @apply text-sm font-semibold text-navy-900; }
+  .kpi-value { @apply text-2xl font-extrabold leading-tight text-navy-950 xl:text-[1.9rem]; }
+  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+
+  /* controls */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold no-underline transition focus-visible:outline-none focus-visible:ring-4 disabled:opacity-50; }
+  .btn svg { @apply h-4 w-4; }
+  .btn-primary { @apply bg-brand-600 text-white hover:bg-brand-700 hover:text-white focus-visible:ring-brand-200; }
+  .btn-navy { @apply bg-navy-900 text-white hover:bg-navy-800 hover:text-white focus-visible:ring-navy-600/40; }
+  .btn-gold { @apply bg-gold-400 text-navy-950 hover:bg-gold-500 hover:text-navy-950 focus-visible:ring-gold-100; }
+  .btn-light { @apply bg-white text-navy-900 ring-1 ring-slate-300 hover:bg-slate-50 hover:text-navy-900 focus-visible:ring-brand-100; }
+  .btn-danger { @apply bg-rose-600 text-white hover:bg-rose-700 hover:text-white focus-visible:ring-rose-200; }
+  .input, .select { @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200; }
+  .label { @apply mb-1 block text-sm font-semibold text-navy-900; }
+  .tabs { @apply inline-flex rounded-lg bg-navy-800 p-1; }
+  .tab { @apply rounded-md px-3 py-1 text-sm font-medium text-slate-200 no-underline hover:text-white; }
+  .tab.is-active { @apply bg-brand-600 text-white; }
+  .tabs-light { @apply inline-flex rounded-lg bg-slate-100 p-1 ring-1 ring-slate-200; }
+  .tabs-light .tab { @apply text-slate-600 hover:text-navy-900; }
+  .tabs-light .tab.is-active { @apply bg-white text-navy-900 shadow-sm; }
+
+  /* tables */
+  .table { @apply w-full text-left text-sm; }
+  .table th { @apply border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .table td { @apply border-b border-slate-100 px-3 py-2 align-middle; }
+  .table tr:last-child td { @apply border-b-0; }
+  .table .num { @apply text-right tabular-nums; }
+  .table tbody tr:hover { @apply bg-brand-50/50; }
+
+  /* text */
+  .prose-page { @apply max-w-3xl space-y-4 text-[0.97rem] leading-7 text-slate-700; }
+  .prose-page h2 { @apply mt-8 text-xl font-bold; }
+  .prose-page h3 { @apply mt-6 text-lg font-semibold; }
+  .prose-page ul { @apply list-disc space-y-1 pl-6; }
+  .prose-page ol { @apply list-decimal space-y-1 pl-6; }
+  .prose-page code { @apply rounded bg-slate-100 px-1.5 py-0.5 text-[0.85em] text-navy-800; }
+  .prose-page pre { @apply overflow-x-auto rounded-lg bg-navy-950 p-4 text-[0.82rem] leading-6 text-slate-100; }
+  .prose-page pre code { @apply bg-transparent p-0 text-slate-100; }
+  .muted { @apply text-sm text-slate-500; }
+  .badge-official { @apply chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200; }
+  .badge-calculated { @apply chip bg-brand-50 text-brand-700 ring-1 ring-brand-200; }
+  .notice { @apply rounded-lg border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-navy-900; }
+  .alert-ok { @apply rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800; }
+  .alert-error { @apply rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800; }
+
+  /* map */
+  .map { @apply h-[22rem] w-full rounded-lg bg-slate-50 md:h-[26rem]; }
+  .map.leaflet-container { background: theme('colors.slate.50'); font: inherit; }
+  .legend-swatch { @apply inline-block h-3.5 w-3.5 rounded-sm align-middle; }
+
+  /* share graphics: fixed pixel sizes, previewed scaled down */
+  .share-stage { @apply relative w-full overflow-hidden rounded-lg bg-slate-200; }
+  .share-card { position: absolute; top: 0; left: 0; transform-origin: top left; }
+  .fmt-instagram { width: 1080px; height: 1080px; }
+  .fmt-facebook { width: 1200px; height: 630px; }
+  .fmt-x { width: 1200px; height: 675px; }
+  .fmt-story { width: 1080px; height: 1920px; }
+  .fmt-linkedin { width: 1200px; height: 627px; }
+
+  .htmx-indicator { opacity: 0; transition: opacity .2s; }
+  .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+  .is-loading { @apply pointer-events-none opacity-60; }
+}
+
+@media print {
+  .sidebar, .topbar, .no-print { display: none !important; }
+  .main { margin-left: 0 !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; }
+  a { text-decoration: none; color: inherit; }
+}

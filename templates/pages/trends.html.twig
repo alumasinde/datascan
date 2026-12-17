@@ -1,0 +1,29 @@
+{% extends 'layouts/base.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% import 'components/macros.html.twig' as m %}
+{% block title %}Growth and trends in Kenya's voter register{% endblock %}
+{% block description %}How Kenya's register of voters has changed between published IEBC snapshots, with the counties, constituencies and wards that grew fastest and slowest.{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-extrabold text-navy-950">Growth &amp; Trends</h1>
+<p class="muted mb-4">How the register changed between published IEBC snapshots.</p>
+<section class="card mb-5"><div class="card-head">{{ ui.icon('trend') }}<h2>Registered voters in each snapshot</h2></div>
+  <div class="card-body">
+    {% if series.points|length > 1 %}
+      <div class="h-64" aria-label="Registered voters over time" data-chart="{{ {type: 'line', labels: series.points|map(p => p.as_at_date|long_date), format: 'compact', datasets: [{label: 'Registered voters', data: series.points|map(p => p.registered_voters)}]}|json_attr }}"></div>
+    {% endif %}
+    <table class="table mt-3"><thead><tr><th scope="col">Snapshot</th><th scope="col" class="num">Registered voters</th><th scope="col" class="num">Change</th><th scope="col" class="num">Youth share</th></tr></thead>
+      <tbody>{% for pt in series.points|reverse %}<tr><td>{{ pt.as_at_date|long_date }}</td><td class="num">{{ pt.registered_voters|num }}</td><td class="num">{{ pt.change_pct|signed_pct }}</td><td class="num">{{ pt.youth_share|pct }}</td></tr>{% endfor %}</tbody></table>
+  </div></section>
+
+{% if growth %}
+<form action="/trends" method="get" class="card mb-5 grid gap-3 p-4 sm:grid-cols-3" data-autosubmit>
+  <div><label class="label" for="t-from">From</label><select id="t-from" name="from" class="select">{% for s in published %}<option value="{{ s.as_at_date }}" {{ from.id == s.id ? 'selected' }}>{{ s.as_at_date|long_date }}</option>{% endfor %}</select></div>
+  <div><label class="label" for="t-to">To</label><select id="t-to" name="to" class="select">{% for s in published %}<option value="{{ s.as_at_date }}" {{ to.id == s.id ? 'selected' }}>{{ s.as_at_date|long_date }}</option>{% endfor %}</select></div>
+  <div><label class="label" for="t-level">Level</label><select id="t-level" name="level" class="select">{% for lv in ['county', 'constituency', 'ward'] %}<option value="{{ lv }}" {{ level == lv ? 'selected' }}>{{ m.level_label(lv, true) }}</option>{% endfor %}</select></div>
+  <noscript><button class="btn btn-primary" type="submit">Apply</button></noscript>
+</form>
+{% include 'partials/growth-result.html.twig' %}
+{% else %}
+  <p class="card p-6 text-slate-600">Growth by area appears once a second snapshot is published.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% import 'components/macros.html.twig' as m %}
+{% set sq = snapshot_query ? '?' ~ snapshot_query : '' %}
+{% set showParent = level != 'county' %}
+<div id="rankings-results" class="card overflow-x-auto">
+  <table class="table">
+    <thead><tr>
+      <th scope="col" class="w-12">Rank</th><th scope="col">{{ m.level_label(level) }}</th>
+      {% if showParent %}<th scope="col">{{ level == 'ward' ? 'Constituency, county' : 'County' }}</th>{% endif %}
+      <th scope="col" class="num">{{ metrics[metric] }}</th>
+      {% if metric != 'total' %}<th scope="col" class="num">Registered voters</th>{% endif %}
+      <th scope="col" class="num">Youth share</th><th scope="col" class="num">Female share</th>
+    </tr></thead>
+    <tbody>
+      {% for it in items %}
+        {% set o = it.official %}{% set c = it.calculated %}
+        {% set v = {'total': o.registered_voters|num, 'youth': o.age_18_35|num, 'male': o.male|num, 'female': o.female|num, 'youth_share': c.youth_share|pct, 'female_share': c.female_share|pct}[metric] %}
+        <tr>
+          <td class="font-semibold text-slate-500">{{ (page - 1) * per + loop.index }}</td>
+          <td><a href="{{ it.area.path }}{{ sq }}" class="font-semibold">{{ it.area.name }}</a></td>
+          {% if showParent %}<td class="text-slate-600">{{ level == 'ward' ? it.area.constituency.name ~ ', ' }}{{ it.area.county.name }}</td>{% endif %}
+          <td class="num font-semibold text-navy-950">{{ v }}</td>
+          {% if metric != 'total' %}<td class="num">{{ o.registered_voters|num }}</td>{% endif %}
+          <td class="num">{{ c.youth_share|pct }}</td><td class="num">{{ c.female_share|pct }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="py-6 text-center text-slate-500">This snapshot has no figures for this measure.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if pages > 1 %}
+    {% set base = '/rankings?level=' ~ level ~ '&metric=' ~ metric ~ '&order=' ~ order ~ (county ? '&county=' ~ county.iebc_code) ~ (snapshot_query ? '&' ~ snapshot_query) %}
+    <nav class="flex items-center justify-between border-t border-slate-100 px-3 py-2 text-sm" aria-label="Pages">
+      <span class="text-slate-500">Page {{ page }} of {{ pages }} · {{ total|num }} {{ m.level_label(level, true)|lower }}</span>
+      <span class="flex gap-2">
+        {% if page > 1 %}<a class="btn btn-light" href="{{ base }}&page={{ page - 1 }}">Previous</a>{% endif %}
+        {% if page < pages %}<a class="btn btn-light" href="{{ base }}&page={{ page + 1 }}">Next</a>{% endif %}
+      </span>
+    </nav>
+  {% endif %}
+</div>

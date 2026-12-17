@@ -1,0 +1,148 @@
+{% extends 'layouts/base.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% import 'components/macros.html.twig' as m %}
+{% set a = p.area %}{% set o = p.official %}{% set c = p.calculated %}
+{% set sq = snapshot_query ? '?' ~ snapshot_query : '' %}
+{% set snap = snapshot_query ? rs.as_at_date : '' %}
+{% set full = a.name ~ (level == 'county' and a.kind == 'county' ? ' County' : (level == 'constituency' ? ' Constituency' : (level == 'ward' ? ' Ward' : ''))) %}
+{% set where = level == 'ward' ? a.constituency.name ~ ', ' ~ a.county.name ~ ' County' : (level == 'constituency' ? a.county.name ~ ' County' : 'Kenya') %}
+{% set parent = level == 'ward' ? 'constituency' : (level == 'constituency' ? 'county' : null) %}
+{% set within = parent ? attribute(p, 'ranks_within_' ~ parent) : {} %}
+{% block title %}{{ full }} registered voters{{ level != 'county' ? ' (' ~ (level == 'ward' ? a.county.name ~ ' County' : a.county.name ~ ' County') ~ ')' }}{% endblock %}
+{% block description %}{{ facts|slice(0, 3)|join(' ') }} Source: IEBC.{% endblock %}
+{% block jsonld %}
+{% set crumbs = [{'@type': 'ListItem', position: 1, name: 'Kenya', item: absolute_url('')}] %}
+{% if level != 'county' %}{% set crumbs = crumbs|merge([{'@type': 'ListItem', position: 2, name: a.county.name ~ ' County', item: absolute_url('counties/' ~ a.county.slug)}]) %}{% endif %}
+{% if level == 'ward' %}{% set crumbs = crumbs|merge([{'@type': 'ListItem', position: 3, name: a.constituency.name ~ ' Constituency', item: absolute_url('counties/' ~ a.county.slug ~ '/constituencies/' ~ a.constituency.slug)}]) %}{% endif %}
+{% set crumbs = crumbs|merge([{'@type': 'ListItem', position: crumbs|length + 1, name: full, item: canonical}]) %}
+<script type="application/ld+json">{{ [
+  {'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs},
+  {'@context': 'https://schema.org', '@type': 'Dataset', name: 'Registered voters in ' ~ full ~ ', ' ~ where ~ ', as at ' ~ rs.as_at_date|long_date,
+   description: facts|join(' '), url: canonical, temporalCoverage: rs.as_at_date, isAccessibleForFree: true,
+   spatialCoverage: {'@type': 'Place', name: full ~ ', ' ~ where},
+   creator: {'@type': 'Organization', name: 'Independent Electoral and Boundaries Commission (IEBC)'}}
+]|json_encode(constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="mb-2 text-sm text-slate-500" aria-label="Breadcrumb">
+  <a href="/{{ sq }}">Kenya</a> ›
+  {% if level != 'county' %}<a href="/counties/{{ a.county.slug }}{{ sq }}">{{ a.county.name }}</a> › {% endif %}
+  {% if level == 'ward' %}<a href="/counties/{{ a.county.slug }}/constituencies/{{ a.constituency.slug }}{{ sq }}">{{ a.constituency.name }}</a> › {% endif %}
+  <span aria-current="page">{{ a.name }}</span>
+</nav>
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-extrabold text-navy-950 md:text-3xl">{{ full }}</h1>
+    <p class="text-slate-600">{{ level != 'county' ? where ~ ' · ' }}IEBC code {{ a.code }} · Register as at {{ rs.as_at_date|long_date }}</p>
+  </div>
+  <div class="no-print flex flex-wrap gap-2">
+    <a class="btn btn-gold" href="/share?template={{ level == 'ward' ? 'ward_stats' : (level == 'constituency' ? 'constituency_profile' : 'single_stat') }}&level={{ level }}&code={{ a.code }}{{ level == 'ward' ? '&county=' ~ a.county.code }}{{ snapshot_query ? '&' ~ snapshot_query }}">{{ ui.icon('share') }}Share</a>
+    <a class="btn btn-light" href="/compare?level={{ level }}&a[]={{ a.code }}{{ level == 'ward' ? '&county=' ~ a.county.code }}{{ snapshot_query ? '&' ~ snapshot_query }}">{{ ui.icon('scale') }}Compare</a>
+    <button type="button" class="btn btn-light" data-print>{{ ui.icon('print') }}Print</button>
+  </div>
+</div>
+
+<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Headline figures">
+  <div class="kpi" style="--kpi-accent:#0b1f44"><span class="kpi-icon bg-navy-900">{{ ui.icon('users') }}</span><div class="min-w-0">
+    <div class="kpi-label">Registered voters</div><div class="kpi-value">{{ o.registered_voters|num }}</div>
+    {% if c.change_since_previous is defined %}{{ m.change(c.change_since_previous.registered_voters_pct, 'since ' ~ p.previous_snapshot.as_at_date|month_year) }}{% elseif c.share_of_national is defined %}<div class="muted">{{ c.share_of_national|pct(2) }} of Kenya</div>{% endif %}</div></div>
+  <div class="kpi" style="--kpi-accent:#6d3ad6"><span class="kpi-icon bg-youth-600">{{ ui.icon('cap') }}</span><div class="min-w-0">
+    <div class="kpi-label">Aged 18–35</div><div class="kpi-value">{{ o.age_18_35|num }}</div>
+    {% if c.youth_share is not null %}<span class="chip bg-youth-50 text-youth-700">{{ c.youth_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}</div></div>
+  <div class="kpi" style="--kpi-accent:#1d6ae5"><span class="kpi-icon bg-male-500">{{ ui.icon('male') }}</span><div class="min-w-0">
+    <div class="kpi-label">Male</div><div class="kpi-value">{{ o.male|num }}</div>
+    {% if c.male_share is not null %}<span class="chip bg-male-50 text-male-700">{{ c.male_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}</div></div>
+  <div class="kpi" style="--kpi-accent:#ec4899"><span class="kpi-icon bg-female-500">{{ ui.icon('female') }}</span><div class="min-w-0">
+    <div class="kpi-label">Female</div><div class="kpi-value">{{ o.female|num }}</div>
+    {% if c.female_share is not null %}<span class="chip bg-female-50 text-female-700">{{ c.female_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}</div></div>
+</section>
+
+<div class="mt-5 grid gap-5 xl:grid-cols-12">
+  <section class="card xl:col-span-5" aria-labelledby="facts-h">
+    <div class="card-head">{{ ui.icon('info') }}<h2 id="facts-h">At a glance</h2></div>
+    <div class="card-body">
+      <ul class="space-y-2 text-[0.95rem] leading-6">{% for f in facts %}<li class="flex gap-2">{{ ui.icon('check', 'mt-1 h-4 w-4 shrink-0 text-emerald-600') }}<span>{{ f }}</span></li>{% endfor %}</ul>
+      <p class="muted mt-3">These sentences are worked out from the IEBC figures on this page.</p>
+      {% if p.ranks.total is defined and p.ranks.total %}
+      <h3 class="mb-2 mt-5 text-base font-semibold">Rankings</h3>
+      <table class="table">
+        <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Across Kenya</th>{% if parent %}<th scope="col" class="num">In {{ parent == 'county' ? a.county.name : a.constituency.name }}</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for k, label in {'total': 'Registered voters', 'youth_share': 'Youth share', 'female_share': 'Female share'} %}
+            {% set r = attribute(p.ranks, k) %}
+            {% if r %}<tr><th scope="row" class="font-medium">{{ label }}</th><td class="num">{{ r.position }} of {{ r.out_of }}</td>
+              {% if parent %}{% set w = attribute(within, k) %}<td class="num">{{ w ? w.position ~ ' of ' ~ w.out_of : '–' }}</td>{% endif %}</tr>{% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted mt-1">1 is the highest. Diaspora and prisons are left out of rankings.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card xl:col-span-7" aria-labelledby="dist-h">
+    <div class="card-head">{{ ui.icon('chart') }}<h2 id="dist-h">Voter distribution</h2></div>
+    <div class="card-body space-y-6">
+      {{ m.distribution(o, c, meta, a.code) }}
+      {% if series.points|length > 1 %}
+      <div>
+        <h3 class="mb-2 text-base font-semibold">Registered voters over time</h3>
+        <div class="h-44" aria-label="Registered voters in each published snapshot"
+             data-chart="{{ {type: 'line', labels: series.points|map(pt => pt.as_at_date|month_year), format: 'compact', datasets: [{label: 'Registered voters', data: series.points|map(pt => pt.registered_voters)}]}|json_attr }}"></div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{% if a.kind == 'county' %}
+<section class="card mt-5" data-map-scope aria-labelledby="map-h">
+  <div class="card-head">{{ ui.icon('pin') }}<h2 id="map-h">Wards {{ level == 'county' ? 'in ' ~ full : 'of ' ~ a.county.name ~ ' County' }}</h2>
+    <select class="select ml-auto w-auto bg-white" data-map-metric data-no-autosubmit aria-label="Shade by">
+      <option value="total">Registered voters</option><option value="youth_share">Youth share</option><option value="female_share">Female share</option>
+    </select></div>
+  <div class="card-body grid gap-4 md:grid-cols-[1fr_12rem]">
+    <div class="map" data-map data-level="ward" data-fixed-level="1" data-metric="total" data-county="{{ level == 'county' ? a.code : a.county.code }}" data-focus="{{ level == 'ward' ? a.code }}" data-snapshot="{{ snap }}" data-legend="#area-legend" role="img" aria-label="Ward map"></div>
+    <div id="area-legend"></div>
+  </div>
+</section>
+{% endif %}
+
+{% if p.children is defined and p.children.items|length %}
+<section class="card mt-5" aria-labelledby="kids-h">
+  <div class="card-head">{{ ui.icon('list') }}<h2 id="kids-h">{{ m.level_label(p.children.level, true) }} in {{ full }}</h2><span class="ml-auto text-xs text-slate-300">{{ p.children.items|length }}</span></div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th scope="col">{{ m.level_label(p.children.level) }}</th><th scope="col" class="num">Registered voters</th><th scope="col" class="num">Male</th><th scope="col" class="num">Female</th><th scope="col" class="num">Aged 18–35</th><th scope="col" class="num">Youth share</th><th scope="col" class="num">Share of {{ a.name }}</th></tr></thead>
+      <tbody>
+        {% for it in p.children.items %}
+          {% set share = level == 'county' ? it.calculated.share_of_county : it.calculated.share_of_constituency %}
+          <tr><td><a href="{{ it.area.path }}{{ sq }}">{{ it.area.name }}</a></td>
+            <td class="num">{{ it.official.registered_voters|num }}</td><td class="num">{{ it.official.male|num }}</td><td class="num">{{ it.official.female|num }}</td>
+            <td class="num">{{ it.official.age_18_35|num }}</td><td class="num">{{ it.calculated.youth_share|pct }}</td><td class="num">{{ share|pct }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card mt-5 no-print" aria-labelledby="dl-h">
+  <div class="card-head">{{ ui.icon('download') }}<h2 id="dl-h">Data and embedding</h2></div>
+  <div class="card-body grid gap-4 md:grid-cols-2">
+    <div class="space-y-2 text-sm">
+      <p><span class="badge-official">Official</span> registered voters, sex and age counts are as published by the IEBC. <span class="badge-calculated">Calculated</span> shares, ranks and changes are worked out by this site.</p>
+      <p><a href="/api/v1/{{ level == 'county' ? 'counties' : (level == 'constituency' ? 'constituencies' : 'wards') }}/{{ a.code }}{{ sq }}" hx-boost="false">This area as JSON</a>
+        {% if p.children is defined %} · <a href="/api/v1/exports/csv?level={{ p.children.level }}&{{ level }}_id={{ a.code }}{{ snapshot_query ? '&' ~ snapshot_query }}" hx-boost="false" download>{{ m.level_label(p.children.level, true) }} as CSV</a>{% endif %}
+        · <a href="/about">Sources and method</a></p>
+    </div>
+    <div>
+      <label class="label" for="embed-code">Embed this card on your site</label>
+      {% set src = absolute_url('embed/' ~ level ~ '/' ~ a.code) %}
+      <textarea id="embed-code" class="input h-20 font-mono text-xs" readonly>&lt;iframe src="{{ src }}" width="420" height="380" style="border:0" title="Registered voters in {{ full }}" loading="lazy"&gt;&lt;/iframe&gt;</textarea>
+      <button type="button" class="btn btn-light mt-2" data-copy="#embed-code">Copy code</button>
+    </div>
+  </div>
+</section>
+{% endblock %}

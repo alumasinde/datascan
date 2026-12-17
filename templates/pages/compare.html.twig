@@ -1,0 +1,36 @@
+{% extends 'layouts/base.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% import 'components/macros.html.twig' as m %}
+{% block title %}Compare {{ m.level_label(level, true)|lower }}: registered voters side by side{% endblock %}
+{% block description %}Compare registered voters, youth share and gender split for up to four Kenyan {{ m.level_label(level, true)|lower }} from the IEBC register.{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-extrabold text-navy-950">Comparison studio</h1>
+<p class="muted mb-4">Put up to four {{ m.level_label(level, true)|lower }} side by side. IEBC register as at {{ rs.as_at_date|long_date }}.</p>
+<form action="/compare" method="get" class="card mb-5 p-4" data-autosubmit>
+  {% if snapshot_query %}<input type="hidden" name="snapshot" value="{{ rs.as_at_date }}">{% endif %}
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+    <div><label class="label" for="c-level">Level</label><select id="c-level" name="level" class="select">
+      {% for lv in ['county', 'constituency', 'ward'] %}<option value="{{ lv }}" {{ level == lv ? 'selected' }}>{{ m.level_label(lv, true) }}</option>{% endfor %}</select></div>
+    {% if level == 'ward' %}
+      <div><label class="label" for="c-county">County</label><select id="c-county" name="county" class="select">
+        <option value="">Choose a county</option>
+        {% for it in counties %}<option value="{{ it.area.code }}" {{ county and county.iebc_code == it.area.code ? 'selected' }}>{{ it.area.name }}</option>{% endfor %}</select></div>
+    {% endif %}
+    {% if options|length %}
+      {% for i in 0..3 %}
+        <div><label class="label" for="c-a{{ i }}">{{ i < 2 ? 'Area ' ~ (i + 1) : 'Area ' ~ (i + 1) ~ ' (optional)' }}</label>
+          <select id="c-a{{ i }}" name="a[]" class="select">
+            {% if i >= 2 %}<option value="">None</option>{% endif %}
+            {% for it in options %}<option value="{{ it.area.code }}" {{ codes[i] is defined and codes[i] == it.area.code ? 'selected' }}>{{ it.area.name }}{{ level == 'constituency' ? ' (' ~ it.area.county.name ~ ')' }}</option>{% endfor %}
+          </select></div>
+      {% endfor %}
+    {% endif %}
+  </div>
+  <noscript><button class="btn btn-primary mt-3" type="submit">Compare</button></noscript>
+</form>
+{% if level == 'ward' and not county %}
+  <p class="card p-6 text-slate-600">Choose a county to compare its wards.</p>
+{% else %}
+  {% include 'partials/compare-result.html.twig' %}
+{% endif %}
+{% endblock %}

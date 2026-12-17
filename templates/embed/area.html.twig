@@ -1,0 +1,27 @@
+{% import 'components/icons.html.twig' as ui %}
+{% set a = p.area %}{% set o = p.official %}{% set c = p.calculated %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registered voters in {{ a.name }} · {{ app.name }}</title><meta name="robots" content="{{ robots }}"><link rel="canonical" href="{{ absolute_url(a.path is defined ? a.path|trim('/', 'left') : '') }}">
+<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+<script src="{{ asset('vendor/chart.umd.min.js') }}" defer></script><script src="{{ asset('js/app.js') }}" defer></script></head>
+<body class="bg-transparent p-2">
+<div class="card overflow-hidden">
+  <div class="card-head">{{ ui.logo('h-6 w-6') }}<h1 class="text-base font-semibold">{{ a.name }}{{ level == 'county' and a.kind == 'county' ? ' County' }}</h1></div>
+  <div class="card-body">
+    <div class="text-3xl font-extrabold text-navy-950">{{ o.registered_voters|num }}</div>
+    <div class="muted">registered voters as at {{ rs.as_at_date|long_date }}</div>
+    {% if o.male is not null %}
+      <div class="mt-3 grid grid-cols-[8rem_1fr] items-center gap-3">
+        <div class="h-32" data-chart="{{ {type: 'doughnut', labels: ['Male', 'Female', 'Other'], data: [o.male, o.female, o.others], colors: ['#1d6ae5', '#ec4899', '#94a3b8']}|json_attr }}" aria-label="Voters by sex"></div>
+        <ul class="space-y-1 text-sm">
+          <li>Male: <strong>{{ c.male_share|pct }}</strong></li>
+          <li>Female: <strong>{{ c.female_share|pct }}</strong></li>
+          {% if c.youth_share is not null %}<li>Aged 18–35: <strong>{{ c.youth_share|pct }}</strong></li>{% endif %}
+        </ul>
+      </div>
+    {% endif %}
+    <p class="mt-3 text-xs text-slate-500">Source: IEBC. Shares calculated by <a href="{{ app.url }}{{ a.path ?? '/' }}" target="_blank" rel="noopener">{{ app.name }}</a>.</p>
+  </div>
+</div>
+</body></html>

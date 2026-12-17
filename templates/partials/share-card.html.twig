@@ -1,0 +1,101 @@
+{# A social graphic at its exact pixel size. Figures come from the server; only the heading is editable. #}
+{% import 'components/icons.html.twig' as ui %}
+{% set fmt = formats[card.format] %}
+{% set land = card.format in ['facebook', 'x', 'linkedin'] %}
+{% set story = card.format == 'story' %}
+{% set pad = story ? 'p-[80px]' : (land ? 'p-[52px]' : 'p-[72px]') %}
+{% set h1 = story ? 'text-[76px]' : (land ? 'text-[50px]' : 'text-[64px]') %}
+{% set big = story ? 'text-[170px]' : (land ? 'text-[104px]' : 'text-[140px]') %}
+{% set mid = story ? 'text-[64px]' : (land ? 'text-[44px]' : 'text-[54px]') %}
+{% set small = story ? 'text-[34px]' : (land ? 'text-[24px]' : 'text-[30px]') %}
+{% set metricValue = null %}
+<div data-share-stage class="share-stage">
+<div id="share-card" data-share-card data-w="{{ fmt.w }}" data-h="{{ fmt.h }}"
+     data-filename="kenya-voters-{{ card.template }}-{{ card.format }}-{{ card.as_at }}.png"
+     class="share-card fmt-{{ card.format }} flex flex-col overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-brand-800 text-white {{ pad }}">
+  {# brand bar #}
+  <div class="flex items-center gap-5">
+    {{ ui.logo(story ? 'h-[84px] w-[84px]' : 'h-[64px] w-[64px]') }}
+    <div>
+      <div class="{{ story ? 'text-[44px]' : 'text-[34px]' }} font-extrabold leading-none">{{ app.name }}</div>
+      <div class="{{ story ? 'text-[26px]' : 'text-[20px]' }} mt-1 text-slate-300">{{ app.tagline }}</div>
+    </div>
+  </div>
+
+  <div class="{{ story ? 'mt-[120px]' : (land ? 'mt-[28px]' : 'mt-[64px]') }} {{ h1 }} font-extrabold leading-[1.08] text-white">{{ card.heading }}</div>
+  {% if card.subtitle is defined %}<div class="{{ small }} mt-2 text-slate-300">{{ card.subtitle }}</div>{% endif %}
+
+  <div class="flex flex-1 flex-col justify-center">
+  {% if card.unavailable is defined %}
+    <div class="{{ mid }} font-bold text-gold-300">{{ card.unavailable }}</div>
+
+  {% elseif card.template in ['single_stat', 'constituency_profile', 'ward_stats'] %}
+    {% set o = card.p.official %}{% set c = card.p.calculated %}
+    {% set values = {'total': o.registered_voters|num, 'youth': o.age_18_35|num, 'youth_share': c.youth_share|pct, 'female_share': c.female_share|pct} %}
+    <div class="{{ big }} font-black leading-none tracking-tight text-white">{{ values[card.metric] }}</div>
+    <div class="{{ mid }} mt-3 font-semibold text-slate-200">{{ card.metric_label }}</div>
+    <div class="{{ story ? 'mt-[90px] grid-cols-1 gap-8' : 'mt-[44px] grid-cols-2 gap-6' }} grid rounded-[28px] bg-gold-400 {{ land ? 'px-[36px] py-[22px]' : 'px-[44px] py-[34px]' }} text-navy-950">
+      {% if card.metric != 'total' %}
+        <div><div class="{{ mid }} font-extrabold">{{ o.registered_voters|num }}</div><div class="{{ small }} font-semibold">Registered voters</div></div>
+      {% else %}
+        <div><div class="{{ mid }} font-extrabold">{{ c.youth_share|pct }}</div><div class="{{ small }} font-semibold">Youth share (18–35)</div></div>
+      {% endif %}
+      {% if c.male_share is not null %}
+        <div><div class="{{ mid }} font-extrabold">{{ c.male_share|pct }} / <span class="text-female-600">{{ c.female_share|pct }}</span></div><div class="{{ small }} font-semibold">Male / Female</div></div>
+      {% elseif c.share_of_national is defined %}
+        <div><div class="{{ mid }} font-extrabold">{{ c.share_of_national|pct(2) }}</div><div class="{{ small }} font-semibold">of Kenya's voters</div></div>
+      {% endif %}
+      {% if story and c.share_of_national is defined %}
+        <div><div class="{{ mid }} font-extrabold">{{ c.share_of_national|pct(2) }}</div><div class="{{ small }} font-semibold">of all registered voters in Kenya</div></div>
+      {% endif %}
+    </div>
+
+  {% elseif card.template == 'county_comparison' %}
+    <div class="grid grid-cols-2 {{ land ? 'gap-6' : 'gap-8' }}">
+      {% for it in card.items %}
+        <div class="rounded-[28px] {{ loop.first ? 'bg-brand-600' : 'bg-gold-400 text-navy-950' }} {{ land ? 'p-[28px]' : 'p-[40px]' }}">
+          <div class="{{ mid }} font-extrabold leading-tight">{{ it.area.name }}</div>
+          <div class="{{ story ? 'text-[92px]' : (land ? 'text-[60px]' : 'text-[76px]') }} mt-4 font-black leading-none">{{ it.official.registered_voters|compact }}</div>
+          <div class="{{ small }} font-semibold opacity-90">registered voters</div>
+          <div class="{{ small }} mt-5 space-y-1 font-semibold">
+            <div>Youth share: {{ it.calculated.youth_share|pct }}</div>
+            <div>Female share: {{ it.calculated.female_share|pct }}</div>
+            {% if it.calculated.change_since_previous is defined %}<div>Growth: {{ it.calculated.change_since_previous.registered_voters_pct|signed_pct }}</div>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  {% elseif card.template == 'top10' %}
+    <ol class="{{ story ? 'space-y-[22px] text-[44px]' : (land ? 'grid grid-flow-col grid-rows-5 gap-x-10 gap-y-[10px] text-[26px]' : 'space-y-[12px] text-[36px]') }}">
+      {% for it in card.items %}
+        {% set v = card.metric in ['youth_share', 'female_share'] ? (card.metric == 'youth_share' ? it.calculated.youth_share : it.calculated.female_share)|pct : (card.metric == 'youth' ? it.official.age_18_35 : it.official.registered_voters)|num %}
+        <li class="flex items-center gap-4 border-b border-white/15 pb-[6px]">
+          <span class="w-[1.6em] font-black text-gold-300">{{ loop.index }}</span>
+          <span class="flex-1 font-semibold">{{ it.area.name }}</span>
+          <span class="font-extrabold tabular-nums">{{ v }}</span>
+        </li>
+      {% endfor %}
+    </ol>
+
+  {% elseif card.template == 'growth' %}
+    {% set g = card.growth %}
+    <div class="{{ big }} font-black leading-none">{{ g.national.change_pct|signed_pct }}</div>
+    <div class="{{ mid }} mt-3 font-semibold text-slate-200">{{ g.national.from|num }} → {{ g.national.to|num }} voters</div>
+    <div class="{{ small }} mt-[36px] font-bold text-gold-300">Fastest-growing counties</div>
+    <ol class="{{ small }} mt-3 space-y-2">
+      {% for it in g.items %}
+        <li class="flex justify-between gap-6 border-b border-white/15 pb-1"><span>{{ loop.index }}. {{ it.area.name }}</span><span class="font-extrabold">{{ it.change_pct|signed_pct }}</span></li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+  </div>
+
+  {# footer: source, date and site address are always shown #}
+  <div class="{{ small }} mt-6 flex items-end justify-between gap-6 border-t border-white/20 pt-5 text-slate-200">
+    <div>Source: {{ app.source_label }} register as at {{ card.as_at|long_date }}</div>
+    <div class="font-bold text-white">{{ card.site }}</div>
+  </div>
+  <div class="mt-5 flex h-[14px] overflow-hidden rounded-full"><div class="flex-1 bg-black"></div><div class="flex-1 bg-white"></div><div class="flex-1 bg-[#bb0000]"></div><div class="flex-1 bg-white"></div><div class="flex-1 bg-[#006600]"></div></div>
+</div>
+</div>

@@ -1,0 +1,18 @@
+{
+  "name": "kenya-voter-explorer",
+  "private": true,
+  "description": "Front-end build for Kenya Voter Explorer: Tailwind CSS and vendored browser libraries.",
+  "scripts": {
+    "build": "npm run build:css && npm run vendor",
+    "build:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --minify",
+    "watch:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --watch",
+    "vendor": "node resources/build/vendor.mjs"
+  },
+  "devDependencies": {
+    "chart.js": "^4.4.7",
+    "html-to-image": "^1.11.11",
+    "htmx.org": "^2.0.4",
+    "leaflet": "^1.9.4",
+    "tailwindcss": "^3.4.17"
+  }
+}

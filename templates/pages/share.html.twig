@@ -1,0 +1,95 @@
+{% extends 'layouts/base.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% import 'components/macros.html.twig' as m %}
+{% set snapq = snapshot_query ? '&' ~ snapshot_query : '' %}
+{% block title %}Share & Export: voter statistics graphics and downloads{% endblock %}
+{% block description %}Make social media graphics from Kenya's IEBC voter registration figures, and download the data as CSV.{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-extrabold text-navy-950">Share &amp; Export</h1>
+<p class="muted mb-4">Make a graphic for social media. You can change the heading; the figures always come from the IEBC register as at {{ rs.as_at_date|long_date }}.</p>
+
+<div class="grid gap-5 xl:grid-cols-[24rem_1fr]">
+  <form action="/share" method="get" class="card space-y-4 p-4" data-autosubmit>
+    {% if snapshot_query %}<input type="hidden" name="snapshot" value="{{ rs.as_at_date }}">{% endif %}
+    <div><label class="label" for="s-template">Template</label>
+      <select id="s-template" name="template" class="select">{% for k, label in templates %}<option value="{{ k }}" {{ f.template == k ? 'selected' }}>{{ label }}</option>{% endfor %}</select></div>
+
+    {% if f.template == 'single_stat' %}
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label" for="s-level">Area</label><select id="s-level" name="level" class="select">
+          <option value="national" {{ f.level == 'national' ? 'selected' }}>All of Kenya</option><option value="county" {{ f.level != 'national' ? 'selected' }}>A county</option></select></div>
+        <div><label class="label" for="s-metric">Figure</label><select id="s-metric" name="metric" class="select">{% for k, label in metrics %}<option value="{{ k }}" {{ f.metric == k ? 'selected' }}>{{ label }}</option>{% endfor %}</select></div>
+      </div>
+      {% if f.level != 'national' %}
+        <div><label class="label" for="s-code">County</label><select id="s-code" name="code" class="select">{% for it in counties %}<option value="{{ it.area.code }}" {{ card.p.area.code == it.area.code ? 'selected' }}>{{ it.area.name }}</option>{% endfor %}</select></div>
+      {% endif %}
+    {% elseif f.template == 'county_comparison' %}
+      {% for i, field in {0: 'code', 1: 'code_b'} %}
+        <div><label class="label" for="s-{{ field }}">{{ i == 0 ? 'First county' : 'Second county' }}</label><select id="s-{{ field }}" name="{{ field }}" class="select">
+          {% for it in counties %}<option value="{{ it.area.code }}" {{ card.items[i] is defined and card.items[i].area.code == it.area.code ? 'selected' }}>{{ it.area.name }}</option>{% endfor %}</select></div>
+      {% endfor %}
+    {% elseif f.template == 'constituency_profile' %}
+      <div><label class="label" for="s-code">Constituency</label><select id="s-code" name="code" class="select">{% for it in constituencies %}<option value="{{ it.area.code }}" {{ card.p.area.code == it.area.code ? 'selected' }}>{{ it.area.name }} ({{ it.area.county.name }})</option>{% endfor %}</select></div>
+    {% elseif f.template == 'ward_stats' %}
+      <div><label class="label" for="s-county">County</label><select id="s-county" name="county" class="select">
+        <option value="">Choose a county</option>{% for it in counties %}<option value="{{ it.area.code }}" {{ card.p is defined and card.p.area.county.code == it.area.code ? 'selected' }}>{{ it.area.name }}</option>{% endfor %}</select></div>
+      {% if wards|length %}
+        <div><label class="label" for="s-code">Ward</label><select id="s-code" name="code" class="select">{% for it in wards %}<option value="{{ it.area.code }}" {{ card.p.area.code == it.area.code ? 'selected' }}>{{ it.area.name }} ({{ it.area.constituency.name }})</option>{% endfor %}</select></div>
+      {% endif %}
+    {% elseif f.template == 'top10' %}
+      <div><label class="label" for="s-metric">Rank counties by</label><select id="s-metric" name="metric" class="select">{% for k, label in metrics %}<option value="{{ k }}" {{ f.metric == k ? 'selected' }}>{{ label }}</option>{% endfor %}</select></div>
+    {% elseif f.template == 'growth' and published|length > 1 %}
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label" for="s-from">From</label><select id="s-from" name="from" class="select">{% for s in published %}<option value="{{ s.as_at_date }}" {{ (f.from ?: published[1].as_at_date) == s.as_at_date ? 'selected' }}>{{ s.as_at_date|long_date }}</option>{% endfor %}</select></div>
+        <div><label class="label" for="s-to">To</label><select id="s-to" name="to" class="select">{% for s in published %}<option value="{{ s.as_at_date }}" {{ (f.to ?: published[0].as_at_date) == s.as_at_date ? 'selected' }}>{{ s.as_at_date|long_date }}</option>{% endfor %}</select></div>
+      </div>
+    {% endif %}
+
+    <div><label class="label" for="s-heading">Heading <span class="font-normal text-slate-500">(optional)</span></label>
+      <input id="s-heading" name="heading" value="{{ f.heading }}" maxlength="80" class="input" placeholder="{{ card.title ?? '' }}">
+      <p class="muted mt-1">Only the heading can be changed. Figures, date and source are fixed.</p></div>
+
+    <fieldset><legend class="label">Format</legend>
+      <div class="grid grid-cols-2 gap-2">
+        {% for k, fm in formats %}
+          <label class="cursor-pointer"><input type="radio" name="format" value="{{ k }}" class="peer sr-only" {{ f.format == k ? 'checked' }}>
+            <span class="block rounded-lg px-3 py-2 text-sm ring-1 ring-slate-200 peer-checked:bg-navy-900 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400"><strong>{{ fm.label }}</strong><br><span class="text-xs opacity-80">{{ fm.size }}</span></span></label>
+        {% endfor %}
+      </div></fieldset>
+    <noscript><button class="btn btn-primary w-full" type="submit">Update preview</button></noscript>
+  </form>
+
+  <div>
+    <section class="card"><div class="card-head">{{ ui.icon('image') }}<h2>Preview</h2><span class="ml-auto text-xs text-slate-300">{{ formats[f.format].label }} · {{ formats[f.format].size }} px</span></div>
+      <div class="card-body">
+        <div class="mx-auto {{ f.format == 'story' ? 'max-w-sm' : (f.format == 'instagram' ? 'max-w-xl' : 'max-w-3xl') }}">{% include 'partials/share-card.html.twig' %}</div>
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+          <button type="button" class="btn btn-gold" data-download-card="#share-card">{{ ui.icon('download') }}Download PNG</button>
+          <button type="button" class="btn btn-light" data-copy="#share-link">Copy link to this graphic</button>
+          <input id="share-link" type="hidden" value="{{ canonical }}?{{ {template: f.template, format: f.format, metric: f.metric, level: f.level, code: f.code, code_b: f.code_b, county: f.county ? f.county.iebc_code : '', heading: f.heading, from: f.from, to: f.to}|filter(v => v != '')|url_encode }}">
+        </div>
+      </div></section>
+
+    <section class="card mt-5"><div class="card-head">{{ ui.icon('download') }}<h2>Download the data</h2></div>
+      <div class="card-body grid gap-4 md:grid-cols-2">
+        <div>
+          <h3 class="font-semibold">CSV files</h3>
+          <ul class="mt-2 space-y-1 text-sm">
+            <li><a href="/api/v1/exports/csv?level=county&include_special=1{{ snapq }}" hx-boost="false" download>All counties</a></li>
+            <li><a href="/api/v1/exports/csv?level=constituency{{ snapq }}" hx-boost="false" download>All constituencies</a></li>
+            <li><a href="/api/v1/exports/csv?level=ward{{ snapq }}" hx-boost="false" download>All wards</a></li>
+          </ul>
+          <p class="muted mt-2">Each file states the snapshot date and source on every row. Columns starting with calc_ are worked out by this site.</p>
+        </div>
+        <div>
+          <h3 class="font-semibold">Reports, charts and API</h3>
+          <ul class="mt-2 space-y-1 text-sm">
+            <li>Every county, constituency and ward page prints as a one-page report (use Print on the page).</li>
+            <li>Each area page has an embed code for its chart card.</li>
+            <li><a href="/developers">Developer API</a> for live JSON.</li>
+          </ul>
+        </div>
+      </div></section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% import 'components/macros.html.twig' as m %}
+{% set sq = snapshot_query ? '?' ~ snapshot_query : '' %}
+<div id="growth-result">
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="kpi" style="--kpi-accent:#0b1f44"><div><div class="kpi-label">{{ growth.from.as_at_date|long_date }}</div><div class="kpi-value">{{ growth.national.from|num }}</div><div class="muted">registered voters</div></div></div>
+    <div class="kpi" style="--kpi-accent:#1d55d4"><div><div class="kpi-label">{{ growth.to.as_at_date|long_date }}</div><div class="kpi-value">{{ growth.national.to|num }}</div><div class="muted">registered voters</div></div></div>
+    <div class="kpi" style="--kpi-accent:#f2bd36"><div><div class="kpi-label">Change</div><div class="kpi-value">{{ growth.national.change_pct|signed_pct }}</div><div class="muted">{{ growth.national.change >= 0 ? '+' : '−' }}{{ growth.national.change|abs|num }} voters</div></div></div>
+  </div>
+  {% set lists = [['Fastest growth', growth.items, 'pct'], ['Slowest growth', lowest, 'pct'], ['Most voters added', biggest, 'abs']] %}
+  <div class="mt-5 grid gap-5 xl:grid-cols-3">
+    {% for l in lists %}
+      <section class="card overflow-x-auto"><div class="card-head"><h2>{{ l[0] }}</h2><span class="ml-auto text-xs text-slate-300">{{ m.level_label(level, true) }}</span></div>
+        <table class="table"><thead><tr><th scope="col">{{ m.level_label(level) }}</th><th scope="col" class="num">{{ growth.from.as_at_date|month_year }}</th><th scope="col" class="num">{{ growth.to.as_at_date|month_year }}</th><th scope="col" class="num">{{ l[2] == 'pct' ? 'Change' : 'Added' }}</th></tr></thead>
+          <tbody>
+          {% for it in l[1] %}
+            <tr><td><a href="{{ it.area.path }}{{ sq }}">{{ it.area.name }}</a>{% if level != 'county' %}<div class="text-xs text-slate-500">{{ it.area.county.name }}</div>{% endif %}</td>
+              <td class="num">{{ it.from|num }}</td><td class="num">{{ it.to|num }}</td>
+              <td class="num font-semibold {{ it.change >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ l[2] == 'pct' ? it.change_pct|signed_pct : (it.change >= 0 ? '+' : '−') ~ it.change|abs|num }}</td></tr>
+          {% endfor %}
+          </tbody></table></section>
+    {% endfor %}
+  </div>
+  <p class="muted mt-3">Changes are calculated by this site from the two IEBC registers. Areas whose boundaries or codes changed between snapshots are compared by IEBC code.
+    <a href="/api/v1/trends/growth?from={{ growth.from.as_at_date }}&to={{ growth.to.as_at_date }}&level={{ level }}" hx-boost="false">Full list as JSON</a></p>
+</div>

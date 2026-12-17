@@ -1,0 +1,24 @@
+{% extends 'layouts/base.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% set sq = snapshot_query ? '?' ~ snapshot_query : '' %}
+{% block title %}Registered voters by county in Kenya{% endblock %}
+{% block description %}Registered voters in each of Kenya's 47 counties as at {{ rs.as_at_date|long_date }} (IEBC), with youth and gender shares.{% endblock %}
+{% block content %}
+<nav class="mb-2 text-sm" aria-label="Breadcrumb"><a href="/{{ sq }}">Kenya</a> › Counties</nav>
+<h1 class="text-2xl font-extrabold text-navy-950">Registered voters by county</h1>
+<p class="muted mb-4">IEBC register as at {{ rs.as_at_date|long_date }}.</p>
+<div class="card overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">Code</th><th scope="col">County</th><th scope="col" class="num">Registered voters</th><th scope="col" class="num">Male</th><th scope="col" class="num">Female</th><th scope="col" class="num">Aged 18–35</th><th scope="col" class="num">Youth share</th></tr></thead>
+    <tbody>
+      {% for it in items %}
+        <tr><td class="text-slate-500">{{ it.area.code }}</td>
+          <td><a href="{{ it.area.path }}{{ sq }}">{{ it.area.name }}</a>{% if it.area.kind != 'county' %} <span class="chip bg-slate-100 text-slate-600">not a county</span>{% endif %}</td>
+          <td class="num">{{ it.official.registered_voters|num }}</td><td class="num">{{ it.official.male|num }}</td><td class="num">{{ it.official.female|num }}</td>
+          <td class="num">{{ it.official.age_18_35|num }}</td><td class="num">{{ it.calculated.youth_share|pct }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted mt-3"><a href="/api/v1/exports/csv?level=county&include_special=1{{ snapshot_query ? '&' ~ snapshot_query }}" hx-boost="false" download>Download this table as CSV</a></p>
+{% endblock %}

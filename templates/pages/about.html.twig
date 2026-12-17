@@ -1,0 +1,44 @@
+{% extends 'layouts/base.html.twig' %}
+{% block title %}About the data and method{% endblock %}
+{% block description %}Where {{ app.name }}'s figures come from, how IEBC registers are checked before publishing, and how calculated figures are worked out.{% endblock %}
+{% block content %}
+<div class="prose-page">
+  <h1 class="text-2xl font-extrabold text-navy-950">About {{ app.name }}</h1>
+  <p>{{ app.name }} shows how many people are registered to vote in each Kenyan county, constituency and ward, using registers published by the Independent Electoral and Boundaries Commission (IEBC). It is an independent analysis site. It is not run by or affiliated with the IEBC, and it holds no personal voter data: only counts per area.</p>
+
+  <h2>Three kinds of figure</h2>
+  <ul>
+    <li><span class="badge-official">Official</span> counts are copied from the IEBC documents as published: registered voters, and where the IEBC gives them, counts by sex and by age band.</li>
+    <li><span class="badge-calculated">Calculated</span> figures are worked out from official counts: shares (for example the youth share), ranks, and changes between snapshots.</li>
+    <li>Insight sentences on area pages describe those figures in words. They add no new numbers.</li>
+  </ul>
+  <p>The IEBC publishes two age bands: 18–35 and 36 and over. This site does not estimate any other bands. Where a register has no sex or age split, those figures show as a dash rather than an estimate.</p>
+
+  <h2>How a register is checked</h2>
+  <p>Each upload is a new snapshot; earlier snapshots are never overwritten. Before a snapshot is published, the importer checks that wards add up to constituencies, constituencies to counties, and counties to the national total printed by the IEBC, and that every area is present. A snapshot is published only when every check passes, or when an administrator records why a documented difference in the IEBC's own files is acceptable.</p>
+
+  <h2>Published snapshots</h2>
+  {% for s in published %}
+    <div class="card not-prose p-4">
+      <h3 class="!mt-0 text-lg font-semibold">{{ s.title }}</h3>
+      <p class="text-sm">{{ s.total_registered|num }} registered voters · {{ s.has_age_breakdown ? 'sex and age breakdown' : 'totals only, no sex or age breakdown' }} · down to {{ s.deepest_level }} level</p>
+      {% if s.documented_exceptions ?? null %}<p class="notice mt-2"><strong>Documented exception:</strong> {{ s.documented_exceptions }}</p>{% endif %}
+      {% if (s.validation ?? [])|length %}
+        <ul class="mt-2 space-y-1 text-sm">{% for v in s.validation %}<li>{{ v.status == 'pass' ? '✓' : '•' }} {{ v.detail }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if (s.source_documents ?? [])|length %}
+        <details class="mt-2 text-sm"><summary class="cursor-pointer font-semibold">Source documents ({{ s.source_documents|length }})</summary>
+          <ul class="mt-2 list-disc space-y-1 pl-6">{% for d in s.source_documents %}<li>{{ d.title|default(d.file) }} <span class="text-slate-500">({{ d.file }}{{ d.printed_total ? ', printed total ' ~ d.printed_total|num }})</span></li>{% endfor %}</ul></details>
+      {% endif %}
+    </div>
+  {% else %}
+    <p>No snapshot has been published yet.</p>
+  {% endfor %}
+
+  <h2>Maps</h2>
+  <p>County, constituency and ward outlines come from <a href="https://www.geoboundaries.org" rel="noopener">geoBoundaries</a> (public-domain and CC BY sources) and were matched to IEBC codes by this site. A few wards created after those outlines were drawn have no shape and appear only in tables. Outlines are simplified for speed and are not survey-accurate.</p>
+
+  <h2>Reuse</h2>
+  <p>You are welcome to reuse the figures. Please credit the IEBC as the source, give the snapshot date, and say which figures you calculated yourself. The <a href="/developers">API</a> and CSV downloads carry the same labels.</p>
+</div>
+{% endblock %}

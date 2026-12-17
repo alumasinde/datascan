@@ -1,0 +1,14 @@
+{% extends 'layouts/base.html.twig' %}
+{% import 'components/icons.html.twig' as ui %}
+{% block title %}{{ status == 404 ? 'Page not found' : 'Something went wrong' }}{% endblock %}
+{% block content %}
+<div class="card mx-auto mt-10 max-w-xl p-8 text-center">
+  <div class="text-5xl font-extrabold text-navy-900">{{ status }}</div>
+  <h1 class="mt-2 text-xl font-bold">{{ status == 404 ? 'We could not find that page' : (status == 429 ? 'Too many requests' : 'Something went wrong') }}</h1>
+  <p class="mt-2 text-slate-600">{{ message }}</p>
+  <div class="mt-6 flex justify-center gap-2">
+    <a href="/" class="btn btn-primary">{{ ui.icon('overview') }}Overview</a>
+    <a href="/explore" class="btn btn-light">Explore Kenya</a>
+  </div>
+</div>
+{% endblock %}

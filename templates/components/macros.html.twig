@@ -1,0 +1,61 @@
+{% import 'components/icons.html.twig' as ui %}
+
+{# Change versus the previous snapshot, coloured up/down. ratio is a fraction. #}
+{% macro change(ratio, label = 'vs previous snapshot') %}
+  {% import 'components/icons.html.twig' as ui %}
+  {% if ratio is not null %}
+    <span class="inline-flex items-center gap-1 text-sm {{ ratio >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+      {{ ui.icon(ratio >= 0 ? 'up' : 'down', 'h-3.5 w-3.5') }}<strong>{{ ratio|signed_pct }}</strong>
+      <span class="text-slate-600">{{ label }}</span>
+    </span>
+  {% endif %}
+{% endmacro %}
+
+{# Link to a public area page, keeping the selected snapshot. #}
+{% macro area_link(area, sq = '') %}<a href="{{ area.path }}{{ sq ? '?' ~ sq }}">{{ area.name }}</a>{% endmacro %}
+
+{% macro level_label(level, plural = false) %}{{ plural ? {'county': 'Counties', 'constituency': 'Constituencies', 'ward': 'Wards'}[level] : {'county': 'County', 'constituency': 'Constituency', 'ward': 'Ward'}[level] }}{% endmacro %}
+
+{% macro breakdown_missing(meta) %}
+  <p class="muted">The {{ meta.as_at_date|long_date }} source files give totals only, with no split by sex or age.</p>
+{% endmacro %}
+
+{# Gender donut + age bars for one area. o = official block, c = calculated block. #}
+{% macro distribution(o, c, meta, id) %}
+  {% import _self as m %}
+  {% if o.male is not null %}
+    <div class="grid gap-6 md:grid-cols-2">
+      <div>
+        <h3 class="mb-2 text-base font-semibold">Gender split</h3>
+        <div class="flex items-center gap-4">
+          <div class="relative h-44 w-44 shrink-0" aria-label="Registered voters by sex"
+               data-chart="{{ {type: 'doughnut', labels: ['Male', 'Female', 'Other'], data: [o.male, o.female, o.others], colors: ['#1d6ae5', '#ec4899', '#94a3b8'], center: o.registered_voters|compact, centerSub: 'Total'}|json_attr }}"></div>
+          <ul class="space-y-3 text-sm">
+            <li class="flex items-start gap-2"><span class="mt-1 h-3 w-3 rounded-full bg-male-500"></span><span>Male<br><strong class="text-lg text-navy-900">{{ c.male_share|pct }}</strong><br><span class="muted">{{ o.male|num }}</span></span></li>
+            <li class="flex items-start gap-2"><span class="mt-1 h-3 w-3 rounded-full bg-female-500"></span><span>Female<br><strong class="text-lg text-navy-900">{{ c.female_share|pct }}</strong><br><span class="muted">{{ o.female|num }}</span></span></li>
+            {% if o.others %}<li class="muted">Other: {{ o.others|num }}</li>{% endif %}
+          </ul>
+        </div>
+      </div>
+      <div>
+        <h3 class="mb-2 text-base font-semibold">Age groups</h3>
+        {% if o.age_18_35 is not null %}
+          {% set b = o.by_age_and_sex %}
+          <div class="h-44" aria-label="Registered voters by age group and sex"
+               data-chart="{{ {type: 'bar', labels: ['18–35', '36 and over'], stacked: true, legend: true, legendPosition: 'bottom', format: 'num',
+                  datasets: [
+                    {label: 'Male', data: [b['18_35'].male, b['36_plus'].male], backgroundColor: '#1d6ae5'},
+                    {label: 'Female', data: [b['18_35'].female, b['36_plus'].female], backgroundColor: '#ec4899'},
+                    {label: 'Other', data: [b['18_35'].others, b['36_plus'].others], backgroundColor: '#94a3b8'}
+                  ]}|json_attr }}"></div>
+          <p class="mt-2 text-sm"><strong class="text-youth-600">{{ c.youth_share|pct }}</strong> are aged 18–35 ({{ o.age_18_35|num }}); {{ (1 - c.youth_share)|pct }} are 36 or older.</p>
+          <p class="muted mt-1">IEBC publishes two age bands only: 18–35 and 36 and over.</p>
+        {% else %}
+          {{ m.breakdown_missing(meta) }}
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    {{ m.breakdown_missing(meta) }}
+  {% endif %}
+{% endmacro %}

@@ -1,0 +1,19 @@
+{% extends 'layouts/base.html.twig' %}
+{% block title %}Help{% endblock %}
+{% block content %}
+<div class="prose-page">
+  <h1 class="text-2xl font-extrabold text-navy-950">Help</h1>
+  <h2>Finding an area</h2>
+  <p>Type at least two letters of a county, constituency or ward in the search box at the top. You can also click the map on <a href="/explore">Explore Kenya</a>, or start from the <a href="/counties">list of counties</a>.</p>
+  <h2>Choosing a date</h2>
+  <p>The date picker at the top switches every page to an earlier published register. Links you share keep the date you picked.</p>
+  <h2>Why some figures show a dash</h2>
+  <p>Some IEBC registers give totals only. When a register has no split by sex or age, those figures show as a dash rather than a guess.</p>
+  <h2>Diaspora and prisons</h2>
+  <p>Voters registered abroad and in prisons are counted in the national total but are not counties, so they are left out of county rankings and maps.</p>
+  <h2>Sharing and downloading</h2>
+  <p>Use <a href="/share">Share &amp; Export</a> to make a graphic for Instagram, Facebook, X, Stories or LinkedIn, or to download CSV files. Area pages print as a one-page report.</p>
+  <h2>Something looks wrong</h2>
+  <p>Figures are shown exactly as the IEBC published them. If a total looks wrong, check the <a href="/about">source documents and checks</a> for that date first.</p>
+</div>
+{% endblock %}

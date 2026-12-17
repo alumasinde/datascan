@@ -1,0 +1,18 @@
+{% extends 'layouts/base.html.twig' %}
+{% import 'components/macros.html.twig' as m %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-extrabold text-navy-950">Search</h1>
+<form action="/search" method="get" class="my-4 flex max-w-xl gap-2" role="search">
+  <label for="q2" class="sr-only">County, constituency or ward</label>
+  <input id="q2" name="q" value="{{ q }}" class="input" minlength="2" maxlength="60" placeholder="County, constituency or ward">
+  <button class="btn btn-primary" type="submit">Search</button>
+</form>
+{% if q|length >= 2 %}
+  {% if items|length %}
+    <ul class="card divide-y divide-slate-100">
+      {% for it in items %}<li><a href="{{ it.path }}" class="flex items-center justify-between px-4 py-3 no-underline hover:bg-brand-50"><span><strong>{{ it.name }}</strong>{% if it.parent_name %} <span class="text-slate-500">· {{ it.parent_name }}</span>{% endif %}</span><span class="chip bg-slate-100 text-slate-600">{{ m.level_label(it.level) }}</span></a></li>{% endfor %}
+    </ul>
+  {% else %}<p class="text-slate-600">No county, constituency or ward matches “{{ q }}”.</p>{% endif %}
+{% endif %}
+{% endblock %}
