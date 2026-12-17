@@ -1,0 +1,13 @@
+                 REGISTERED VOTERS PER CONSTITUENCY FOR THE 2022 GENERAL ELECTION
+
+   County Code   County Name     Const Code   Const Name          Registered Voters
+   001           MOMBASA         001          CHANGAMWE                      93,561
+   001           MOMBASA         002          JOMVU                          75,085
+   001           MOMBASA         003          KISAUNI                       135,276
+   001           MOMBASA         004          NYALI                         124,253
+   001           MOMBASA         005          LIKONI                         94,764
+   001           MOMBASA         006          MVITA                         118,974
+   002           KWALE           007          MSAMBWENI                      82,261
+   002           KWALE           008          LUNGALUNGA                     64,854
+                                                              Total         789,028
+                                                                                          Page 1 of 7

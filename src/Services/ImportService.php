@@ -184,10 +184,24 @@ final class ImportService
 
     public function parse(string $path, string $format, ?string $asAt, ?int $expectedTotal): Report
     {
-        return match ($format) {
-            'pdf', 'txt' => (new IebcParser())->parseFile($path, $asAt),
-            'csv', 'xlsx' => (new TabularReader())->readFile($path, $asAt, $expectedTotal),
-        };
+        if ($format === 'csv' || $format === 'xlsx') {
+            return (new TabularReader())->readFile($path, $asAt, $expectedTotal);
+        }
+        $r = (new IebcParser())->parseFile($path, $asAt);
+        // The admin may type the national total from IEBC's notice; a national table must match it.
+        if ($expectedTotal !== null && $r->tables !== []) {
+            $printed = [];
+            foreach ($r->tables as $t) {
+                if ($t->scope === 'ALL' && $t->grandTotal) {
+                    $printed[] = (int) $t->grandTotal[$r->totalIndex()];
+                }
+            }
+            if ($printed !== [] && !in_array($expectedTotal, $printed, true)) {
+                $r->errors[] = 'The file totals ' . implode(' / ', array_map('number_format', array_unique($printed)))
+                    . ' voters, not the expected ' . number_format($expectedTotal) . '.';
+            }
+        }
+        return $r;
     }
 
     /** What the admin sees before confirming: no row dump, just what matters. */

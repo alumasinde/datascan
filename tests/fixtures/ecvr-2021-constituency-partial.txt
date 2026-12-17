@@ -1,0 +1,8 @@
+                                   ECVR data as at 24th October, 2021
+                                 Registered Voters Per Constituency
+   County   County Name   Constituency   Constituency Name    New            Transfers   Changes of    Deletions
+   Code                   Code                                Registration   of RC       Particular
+   001      MOMBASA       001            CHANGAMWE                 3,485        532          9
+   001      MOMBASA       002            JOMVU                     2,015        243          8           -
+   001      MOMBASA       003            KISAUNI                   4,252        407         11           3
+                                                     Total       800,462    125,266        767          18
