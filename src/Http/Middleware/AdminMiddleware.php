@@ -10,8 +10,10 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
+use App\Http\Controllers\Admin\ImportController;
 use App\Services\AuditLogger;
 use App\Services\AuthService;
+use App\Services\ImportService;
 
 /**
  * Every admin route: starts the admin session, checks CSRF on writes, and (unless $arg is
@@ -34,6 +36,13 @@ final class AdminMiddleware implements Middleware
         $req->attributes['admin_area'] = true;
         $this->session->start($req);
         $this->audit->setRequest($req);
+        // A post bigger than post_max_size arrives empty, token and all. Say what really happened.
+        if ($req->method === 'POST' && $_POST === [] && $_FILES === []
+            && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > ImportService::uploadLimit()) {
+            return $this->noStore(Response::html($this->view->render('admin/error.html.twig', [
+                'status' => 413, 'message' => ImportController::tooBig(),
+            ]), 413));
+        }
         if (!in_array($req->method, ['GET', 'HEAD'], true) && !$this->csrf->check($req)) {
             if ($arg !== 'guest' && $this->auth->user($req) === null) {
                 // The session ended (timeout, sign-out elsewhere): send them to sign in again.

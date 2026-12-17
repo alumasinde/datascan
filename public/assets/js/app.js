@@ -357,6 +357,16 @@
     if (empty) empty.classList.toggle('hidden', shown > 0);
   });
 
+  // ---- warn before uploading a file the server will refuse --------------------------------------
+  document.addEventListener('change', (e) => {
+    const input = e.target.closest('input[type=file][data-max-bytes]');
+    if (!input || !input.files || !input.files[0]) return;
+    const max = Number(input.dataset.maxBytes);
+    const big = max > 0 && input.files[0].size > max;
+    input.setCustomValidity(big ? `This file is ${(input.files[0].size / 1048576).toFixed(1)} MB and this server accepts up to ${(max / 1048576).toFixed(1)} MB. Use IEBC's text or CSV version.` : '');
+    if (big) input.reportValidity();
+  });
+
   // ---- lifecycle ---------------------------------------------------------------------------
   function init(root) { initCharts(root); initMaps(root); fitShareCards(root); }
   document.addEventListener('DOMContentLoaded', () => { init(document); syncNav(); });

@@ -7,7 +7,9 @@ namespace App\Services;
 use App\Core\Config;
 use App\Core\Database;
 use App\Import\IebcParser;
+use App\Import\Pdf\PdfException;
 use App\Import\Importer;
+use App\Import\MemoryBudget;
 use App\Import\Report;
 use App\Import\TabularReader;
 use App\Repositories\LookupRepository;
@@ -27,6 +29,19 @@ final class ImportService
         'csv' => ['text/plain', 'text/csv', 'application/csv'],
         'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream'],
     ];
+
+    /** The largest file this server will accept: the app's own cap or PHP's upload limits, whichever is lower. */
+    public static function uploadLimit(): int
+    {
+        $limits = [self::MAX_BYTES];
+        foreach (['upload_max_filesize', 'post_max_size'] as $k) {
+            $b = MemoryBudget::bytes((string) ini_get($k));
+            if ($b > 0) {
+                $limits[] = $b;
+            }
+        }
+        return min($limits);
+    }
 
     public function __construct(
         private readonly Database $db,
@@ -184,10 +199,16 @@ final class ImportService
 
     public function parse(string $path, string $format, ?string $asAt, ?int $expectedTotal): Report
     {
+        MemoryBudget::ensure($format, (int) filesize($path));
         if ($format === 'csv' || $format === 'xlsx') {
             return (new TabularReader())->readFile($path, $asAt, $expectedTotal);
         }
-        $r = (new IebcParser())->parseFile($path, $asAt);
+        try {
+            $r = (new IebcParser())->parseFile($path, $asAt);
+        } catch (PdfException $e) {
+            throw new \DomainException('This PDF could not be read: ' . $e->getMessage()
+                . ' Import IEBC\'s CSV or text version of the same list instead.');
+        }
         // The admin may type the national total from IEBC's notice; a national table must match it.
         if ($expectedTotal !== null && $r->tables !== []) {
             $printed = [];

@@ -26,7 +26,7 @@ final class ImportController extends AdminController
         $page = max(1, (int) $req->query('page', 1));
         $res = $this->imports->recent($page, 25);
         return $this->render('admin/imports/index.html.twig', [
-            'section' => 'imports', 'rows' => $res['rows'], 'total' => $res['total'], 'page' => $page, 'pages' => max(1, (int) ceil($res['total'] / 25)),
+            'section' => 'imports', 'upload_limit' => ImportService::uploadLimit(), 'rows' => $res['rows'], 'total' => $res['total'], 'page' => $page, 'pages' => max(1, (int) ceil($res['total'] / 25)),
         ]);
     }
 
@@ -35,7 +35,7 @@ final class ImportController extends AdminController
         $f = $req->files['file'] ?? null;
         if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $f['tmp_name'])) {
             $msg = match ($f['error'] ?? UPLOAD_ERR_NO_FILE) {
-                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'The file is larger than the server allows.',
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => self::tooBig(),
                 UPLOAD_ERR_NO_FILE => 'Choose a file to upload.',
                 default => 'The upload did not complete. Try again.',
             };
@@ -51,6 +51,12 @@ final class ImportController extends AdminController
         }
         return $this->redirect('imports/' . $b['id'], $b['error_count'] > 0 ? null : 'File checked. Read the report, then import it.',
             $b['error_count'] > 0 ? 'The file has errors and cannot be imported. See the report below.' : null);
+    }
+
+    public static function tooBig(): string
+    {
+        return sprintf('The file is larger than this server accepts (%s MB). Upload IEBC\'s CSV or text version of the list, '
+            . 'or ask your host to raise upload_max_filesize and post_max_size.', number_format(ImportService::uploadLimit() / 1048576, 1));
     }
 
     public function show(Request $req): Response

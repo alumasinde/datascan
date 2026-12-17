@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Import;
 
+use App\Import\Pdf\PdfText;
+
 /**
  * Parser for IEBC voter registration statistics PDFs.
  *
- * Works on the text that `pdftotext -layout` produces. Supported report families:
+ * Works on layout text: one line per table row, as `pdftotext -layout` or the built-in reader
+ * (App\Import\Pdf\NativeExtractor) produce it. Supported report families:
  *
  *  - registration_disaggregated: "Voter Registration Statistics Disaggregated by ..." and the
  *    Dec 2026 press-release annexures. 9 numbers per row: 18-35 M/F/Others/Sub-total,
@@ -54,29 +57,13 @@ final class IebcParser
         'POLLING', 'STATION', 'STATIONS',
     ];
 
-    /** Extract text from a PDF with pdftotext -layout. No shell is involved. */
+    /**
+     * Layout text from a PDF: the built-in PHP reader, or pdftotext when PDFTOTEXT_BIN is set and
+     * the server allows it. See App\Import\Pdf\PdfText.
+     */
     public static function pdfToText(string $pdfPath): string
     {
-        if (!is_file($pdfPath)) {
-            throw new \RuntimeException("File not found: $pdfPath");
-        }
-        $proc = proc_open(
-            ['pdftotext', '-layout', '-enc', 'UTF-8', $pdfPath, '-'],
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes
-        );
-        if (!is_resource($proc)) {
-            throw new \RuntimeException('Could not start pdftotext (is poppler-utils installed?)');
-        }
-        $out = stream_get_contents($pipes[1]);
-        $err = stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        $code = proc_close($proc);
-        if ($code !== 0) {
-            throw new \RuntimeException('pdftotext failed: ' . trim((string) $err));
-        }
-        return (string) $out;
+        return PdfText::extract($pdfPath);
     }
 
     public function parseFile(string $path, ?string $asAtOverride = null): Report

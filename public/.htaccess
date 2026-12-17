@@ -11,3 +11,9 @@ Options -Indexes -MultiViews
     </FilesMatch>
 </IfModule>
 AddType application/geo+json .geojson
+# PHP settings for this folder (see .user.ini) are not for download.
+<Files ".user.ini">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</Files>

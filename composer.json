@@ -6,8 +6,10 @@
     "require": {
         "php": ">=8.2",
         "ext-pdo": "*",
+        "ext-fileinfo": "*",
         "ext-json": "*",
         "ext-mbstring": "*",
+        "ext-zlib": "*",
         "twig/twig": "^3.14"
     },
     "suggest": {

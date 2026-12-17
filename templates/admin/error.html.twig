@@ -1,5 +1,5 @@
 {% extends 'admin/layout.html.twig' %}
-{% block title %}{{ status == 403 ? 'Not allowed' : (status == 404 ? 'Not found' : (status == 419 ? 'Form expired' : 'Something went wrong')) }}{% endblock %}
+{% block title %}{{ status == 403 ? 'Not allowed' : (status == 404 ? 'Not found' : (status == 419 ? 'Form expired' : (status == 413 ? 'File too large' : 'Something went wrong'))) }}{% endblock %}
 {% block body %}
 <main class="flex min-h-screen items-center justify-center p-4">
   <div class="card card-body max-w-md text-center">

@@ -39,6 +39,38 @@ location ~ \.php$ { include fastcgi_params; fastcgi_param SCRIPT_FILENAME $docum
 `storage/` (logs, cache, uploaded files) must be writable by PHP. For local work:
 `php -S 127.0.0.1:8000 -t public public/index.php`.
 
+### Shared cPanel hosting
+
+Everything runs in plain PHP: no shell commands, no `proc_open`/`exec`, no poppler or other
+programs to install. PDFs are read by the built-in reader in `src/Import/Pdf`.
+
+1. Upload the project (with `vendor/`, or run `composer install --no-dev` in cPanel's
+   Terminal) **outside** `public_html`, for example `~/datascan`.
+2. Point the domain's document root at `~/datascan/public` (Domains > Manage). If the host
+   will not let you change it, copy the contents of `public/` (including `.htaccess` and
+   `.user.ini`) into `public_html` and set `$root` in `public_html/index.php` to
+   `dirname(__DIR__) . '/datascan'`.
+3. Select PHP 8.2 or newer (MultiPHP Manager or Select PHP Version) with `pdo_mysql`,
+   `mbstring`, `zlib` and `fileinfo`. `zip` is needed only for `.xlsx` uploads.
+4. Create the database and user (MySQL Databases), fill in `.env`, then run
+   `php bin/console migrate` and `admin:create` from the Terminal. Without a Terminal, import
+   `database/migrations/*.sql` in phpMyAdmin in order.
+5. `public/.user.ini` asks for 32 MB uploads, 256 MB of memory and 300 seconds per request.
+   Most cPanel hosts (PHP-FPM or LiteSpeed) honour it; if not, set the same values in MultiPHP
+   INI Editor. The upload page shows the limit the server really allows.
+
+What fits: IEBC's largest PDF (the 63-page ward list of 8 Dec 2026, 8.5 MB) is read in about
+1 second with about 33 MB of memory; the 2022 PDFs need 2 to 10 MB. The 2022 per-polling-station
+list (5.3 MB of text, 46,229 rows) needs about 95 MB, and the import raises PHP's limit for that
+request where the host allows it. A file that is too big for the server's upload or memory
+limit gets a plain message naming the limit, not a blank error page. For very large lists,
+import IEBC's text file or a CSV instead of the PDF.
+
+`PDFTOTEXT_BIN` in `.env` is optional and off by default. On a server where PHP may start
+programs and poppler is installed, set it to `pdftotext` (or its full path, such as
+`C:\poppler\bin\pdftotext.exe` on Windows) and PDFs are read with it instead. If it cannot
+run, the built-in reader is used, so a wrong setting never stops an import.
+
 ## Admin area
 
 The sign-in page is wherever `ADMIN_PATH` says, for example `ADMIN_PATH=platform/login`.
@@ -100,7 +132,8 @@ php bin/console snapshot:publish 2022-06-21
 ```
 
 `data/iebc/` holds the IEBC files used so far. IEBC files that are scans with no text layer, and
-new-registration or transfer reports, are recognised and refused.
+new-registration or transfer reports, are recognised and refused. So are password-protected
+PDFs.
 
 ### What the figures mean
 
@@ -144,9 +177,16 @@ See `public/geo/README.md` for sources, licences and how to rebuild them with
 mysql -e "CREATE DATABASE voter_explorer_test; GRANT ALL ON voter_explorer_test.* TO 'voter'@'localhost'"
 composer test        # or: php tests/run.php
 php tests/run.php --unit   # parser checks only, no database
+php -d disable_functions=proc_open,popen,exec,shell_exec,system,passthru tests/run.php --unit
 ```
+
+The last line runs the parser checks the way shared hosting does, with no way to start
+programs. Every IEBC PDF must still read, and where pdftotext is available the normal run
+checks that the built-in reader gives exactly the same rows as pdftotext for every file.
 
 The full run empties the test database (`TEST_DB_DATABASE`, its name must contain "test"),
 imports the real IEBC files from `data/iebc`, publishes both snapshots, then starts PHP's
 built-in server and checks the public pages, the API and the admin area over HTTP: the
-configured admin path, CSRF, lockout, roles and API keys.
+configured admin path, CSRF, lockout, roles and API keys. That server runs with process
+functions disabled, 128 MB of memory and a 4 MB upload limit, like a small shared host, and
+a PDF is uploaded through the admin form.

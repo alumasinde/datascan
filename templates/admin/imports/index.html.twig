@@ -10,7 +10,8 @@
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <div class="md:col-span-2">
       <label class="label" for="file">File (PDF, TXT, CSV or Excel)</label>
-      <input class="input" id="file" name="file" type="file" required accept=".pdf,.txt,.csv,.xlsx">
+      <input class="input" id="file" name="file" type="file" required accept=".pdf,.txt,.csv,.xlsx" data-max-bytes="{{ upload_limit }}" aria-describedby="file-hint">
+      <p class="text-xs muted mt-1" id="file-hint">Up to {{ (upload_limit / 1048576)|number_format(1) }} MB on this server. Big lists, like the per-polling-station list, are quickest as IEBC's text file or a CSV.</p>
     </div>
     <div>
       <label class="label" for="as_at">Date the figures are as at</label>

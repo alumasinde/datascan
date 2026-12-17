@@ -11,7 +11,11 @@ if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . parse_url($_SERVER['REQUEST_U
     return false;
 }
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+// The project folder. If this file was copied into public_html on shared hosting, point it at
+// the project instead, for example: $root = dirname(__DIR__) . '/datascan';
+$root = dirname(__DIR__);
 
-$app = App::boot(dirname(__DIR__));
+require $root . '/vendor/autoload.php';
+
+$app = App::boot($root);
 (new Kernel($app))->handle(Request::fromGlobals())->send();

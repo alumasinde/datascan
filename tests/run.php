@@ -17,6 +17,11 @@ use App\Core\App;
 use App\Core\Database;
 use App\Core\Migrator;
 use App\Import\IebcParser;
+use App\Import\MemoryBudget;
+use App\Import\Pdf\NativeExtractor;
+use App\Import\Pdf\PdfException;
+use App\Import\Pdf\PdfText;
+use App\Import\Pdf\PdftotextExtractor;
 use App\Import\Validator;
 use App\Repositories\SnapshotRepository;
 use App\Services\AuthService;
@@ -44,6 +49,55 @@ function section(string $title): void
     echo "\n$title\n";
 }
 
+/**
+ * A PDF written by hand with a two-byte (Type0, Identity-H) font, a ToUnicode map and the table
+ * drawn inside a form XObject: the font setup Word and many other writers use.
+ * @param list<array{0:string,1:string,2:int}> $rows
+ */
+function type0Pdf(array $rows, string $path): void
+{
+    $enc = fn (string $t) => '<' . implode('', array_map(fn ($c) => sprintf('%04X', ord($c) + 100), str_split($t))) . '>';
+    $ops = ["BT /F1 10 Tf 60 740 Td " . $enc('REGISTERED VOTERS PER COUNTY FOR THE 2022 GENERAL ELECTION') . " Tj ET"];
+    $ops[] = "BT /F1 10 Tf 60 720 Td " . $enc('County Code') . " Tj 80 0 Td [" . $enc('County') . " -500 " . $enc('Name') . "] TJ 300 0 Td " . $enc('Registered Voters') . " Tj ET";
+    $y = 700;
+    $total = 0;
+    foreach ($rows as [$code, $name, $v]) {
+        $num = number_format($v);
+        $ops[] = sprintf('BT /F1 10 Tf 70 %d Td %s Tj 70 0 Td %s Tj %d 0 Td %s Tj ET', $y, $enc($code), $enc($name), 330 - 5 * strlen($num), $enc($num));
+        $y -= 14;
+        $total += $v;
+    }
+    $num = number_format($total);
+    $ops[] = sprintf('BT /F1 10 Tf 140 %d Td %s Tj %d 0 Td %s Tj ET', $y, $enc('Total'), 330 - 5 * strlen($num), $enc($num));
+    $form = gzcompress(implode("\n", $ops));
+    $page = "q 1 0 0 1 0 0 cm /X1 Do Q";
+    $cmap = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n1 begincodespacerange <0000> <FFFF> endcodespacerange\n"
+        . "1 beginbfrange <0084> <00E2> <0020> endbfrange\n1 beginbfchar <0091> <0029> endbfchar\nendcmap end end";
+    $objs = [
+        1 => '<</Type/Catalog/Pages 2 0 R>>',
+        2 => '<</Type/Pages/Kids[3 0 R]/Count 1/MediaBox[0 0 612 792]>>',
+        3 => '<</Type/Page/Parent 2 0 R/Resources<</XObject<</X1 5 0 R>>>>/Contents 4 0 R>>',
+        4 => "<</Length " . strlen($page) . ">>stream\n$page\nendstream",
+        5 => "<</Type/XObject/Subtype/Form/BBox[0 0 612 792]/Resources<</Font<</F1 6 0 R>>>>/Filter/FlateDecode/Length " . strlen($form) . ">>stream\n$form\nendstream",
+        6 => '<</Type/Font/Subtype/Type0/BaseFont/Test/Encoding/Identity-H/DescendantFonts[7 0 R]/ToUnicode 8 0 R>>',
+        7 => '<</Type/Font/Subtype/CIDFontType2/BaseFont/Test/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/DW 500/W[132 226 500]>>',
+        8 => "<</Length " . strlen($cmap) . ">>stream\n$cmap\nendstream",
+    ];
+    $pdf = "%PDF-1.4\n";
+    $off = [];
+    foreach ($objs as $n => $o) {
+        $off[$n] = strlen($pdf);
+        $pdf .= "$n 0 obj\n$o\nendobj\n";
+    }
+    $x = strlen($pdf);
+    $pdf .= "xref\n0 " . (count($objs) + 1) . "\n0000000000 65535 f \n";
+    foreach ($off as $o) {
+        $pdf .= sprintf("%010d 00000 n \n", $o);
+    }
+    $pdf .= "trailer\n<</Size " . (count($objs) + 1) . "/Root 1 0 R>>\nstartxref\n$x\n%%EOF\n";
+    file_put_contents($path, $pdf);
+}
+
 $data = $root . '/data/iebc';
 $fx = __DIR__ . '/fixtures';
 $wardPdf = "$data/2026-12-08-ward-registration.pdf";
@@ -56,6 +110,64 @@ $files2022 = [
 
 // =============================================================================== parser
 $parser = new IebcParser();
+
+section('PDF reading in plain PHP: no pdftotext, no proc_open (shared cPanel hosting)');
+echo '  (process functions ' . (function_exists('proc_open') ? 'enabled' : 'disabled') . ' in this run)' . "\n";
+$pdfs = ["$wardPdf"];
+foreach ($files2022 as $f) {
+    if (str_ends_with($f, '.pdf')) {
+        $pdfs[] = "$real2022/$f";
+    }
+}
+$nativeText = [];
+foreach ($pdfs as $f) {
+    gc_collect_cycles();
+    memory_reset_peak_usage();
+    $base = memory_get_usage();
+    $t0 = microtime(true);
+    $nativeText[$f] = (new NativeExtractor())->extract($f);
+    $peak = (memory_get_peak_usage() - $base) / 1048576;
+    check($nativeText[$f] !== '' && $peak < 64, sprintf('%s read in %.2fs using %.1f MB', basename($f), microtime(true) - $t0, $peak));
+}
+check(IebcParser::pdfToText($wardPdf) !== '' && PdfText::$lastEngine === 'built-in PHP reader', 'with PDFTOTEXT_BIN unset, imports use the built-in reader');
+$fast = new PdftotextExtractor('pdftotext');
+if ($fast->available() && @$fast->extract("$real2022/rov_per_county.pdf") !== '') {
+    foreach ($pdfs as $f) {
+        $date = str_contains($f, '2026-12') ? null : '2022-06-21';
+        $a = $parser->parse($nativeText[$f], $date);
+        $b = $parser->parse($fast->extract($f), $date);
+        $strip = fn ($r) => array_map(fn ($t) => [$t->level, $t->scope, $t->grandTotal, array_map(fn ($row) => array_diff_key($row, ['line' => 1]), $t->rows)], $r->tables);
+        check($a->ok() && $strip($a) === $strip($b), basename($f) . ': every row identical to pdftotext');
+    }
+} else {
+    echo "  (pdftotext not available here: the comparison with it is skipped)\n";
+}
+$fxPdf = "$fx/pdf";
+foreach (['rotated' => 'a page turned 90 degrees', 'bad-xref' => 'a damaged cross-reference table', 'helvetica' => 'a standard font with no widths in the file', 'ttf' => 'an embedded TrueType subset'] as $k => $what) {
+    $rp = $parser->parseFile("$fxPdf/county-$k.pdf", '2022-06-21');
+    check($rp->ok() && count($rp->tables[0]->rows) === 47 && $rp->tables[0]->grandTotal === [22102532], "county list with $what: 47 rows, 22,102,532");
+}
+$t0Path = sys_get_temp_dir() . '/kve-type0-' . getmypid() . '.pdf';
+$countyRows = array_map(fn ($r) => [$r['county_code'], $r['county_name'], $r['values'][0]], $parser->parseFile("$real2022/rov_per_county.pdf", '2022-06-21')->tables[0]->rows);
+type0Pdf($countyRows, $t0Path);
+$rp = $parser->parseFile($t0Path, '2022-06-21');
+@unlink($t0Path);
+check($rp->ok() && count($rp->tables[0]->rows) === 47 && $rp->tables[0]->grandTotal === [22102532], 'two-byte font with a ToUnicode map, drawn in a form XObject: 47 rows, 22,102,532');
+try {
+    (new NativeExtractor())->extract("$fxPdf/county-encrypted.pdf");
+    check(false, 'an encrypted PDF is refused');
+} catch (PdfException $e) {
+    check(str_contains($e->getMessage(), 'password'), 'an encrypted PDF is refused with a plain message');
+}
+try {
+    (new NativeExtractor())->extract("$fx/scanned.txt");
+    check(false, 'a file that is not a PDF is refused');
+} catch (PdfException $e) {
+    check(str_contains($e->getMessage(), 'not a PDF'), 'a file that is not a PDF is refused');
+}
+check(MemoryBudget::bytes('128M') === 134217728 && MemoryBudget::bytes('1G') === 1073741824 && MemoryBudget::bytes('-1') === 0, 'php.ini sizes read correctly');
+check(MemoryBudget::estimate('pdf', (int) filesize($wardPdf)) < 128 * 1048576, 'the largest IEBC PDF fits in a 128 MB memory limit');
+check(ImportService::uploadLimit() > 0 && ImportService::uploadLimit() <= ImportService::MAX_BYTES, 'upload limit is the lower of PHP\'s and the app\'s');
 
 section('Parser: IEBC ward file, 8 Dec 2026');
 $wardText = IebcParser::pdfToText($wardPdf);
@@ -277,7 +389,10 @@ $auth->createUser('Test Owner', 'owner@example.test', 'owner-password-123', ['su
 $auth->createUser('Test Viewer', 'viewer@example.test', 'viewer-password-123', ['viewer'], null);
 
 $port = (int) (getenv('TEST_PORT') ?: 8765);
-$cmd = 'exec ' . escapeshellarg(PHP_BINARY) . " -S 127.0.0.1:$port -t " . escapeshellarg("$root/public") . ' ' . escapeshellarg("$root/public/index.php");
+// The site runs as on shared cPanel hosting: no way to start programs, 128 MB of memory and a
+// 4 MB upload limit.
+$hosting = ' -d disable_functions=proc_open,popen,exec,shell_exec,system,passthru -d memory_limit=128M -d upload_max_filesize=4M -d post_max_size=4M';
+$cmd = 'exec ' . escapeshellarg(PHP_BINARY) . $hosting . " -S 127.0.0.1:$port -t " . escapeshellarg("$root/public") . ' ' . escapeshellarg("$root/public/index.php");
 $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $root, $env + getenv());
 register_shutdown_function(fn () => is_resource($proc) && proc_terminate($proc));
 $base = "http://127.0.0.1:$port";
@@ -302,7 +417,8 @@ function http(string $method, string $url, array $form = [], ?string $jar = null
         },
     ]);
     if ($form !== []) {
-        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($form));
+        $files = array_filter($form, fn ($v) => $v instanceof CURLFile);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $files !== [] ? $form : http_build_query($form));
     }
     if ($jar !== null) {
         curl_setopt_array($ch, [CURLOPT_COOKIEFILE => $jar, CURLOPT_COOKIEJAR => $jar]);
@@ -383,6 +499,15 @@ foreach (['', '/imports', '/snapshots', '/snapshots/1', '/snapshots/2', '/areas?
     [$st, , $hd] = $get("/door$p", $jar);
     check($st === 200 && ($hd['cache-control'] ?? '') === 'no-store' && str_contains($hd['x-robots-tag'] ?? '', 'noindex'), "GET /door$p (not cached, not indexed)");
 }
+[, $html] = $get('/door/imports', $jar);
+check(str_contains($html, 'Up to 4.0 MB on this server') && str_contains($html, 'data-max-bytes="4194304"'), 'upload form shows the server\'s 4 MB limit');
+[$st, , $hd] = http('POST', "$base/door/imports", ['_token' => $token($html), 'as_at' => '2022-06-21', 'file' => new CURLFile("$real2022/rov_per_county.pdf", 'application/pdf', 'rov_per_county.pdf')], $jar);
+check($st === 303 && preg_match('~/door/imports/(\d+)$~', $hd['location'] ?? '', $um) === 1, 'a PDF uploaded through the admin is read with process functions disabled');
+[, $html] = $get('/door/imports/' . ($um[1] ?? 0), $jar);
+check(str_contains($html, '22,102,532') && !str_contains($html, 'could not be read'), 'its check report shows the 22,102,532 total');
+[, $html] = $get('/door/imports', $jar);
+[$st, $html] = http('POST', "$base/door/imports", ['_token' => $token($html), 'file' => new CURLFile($wardPdf, 'application/pdf', 'ward.pdf')], $jar);
+check($st === 413 && str_contains($html, 'larger than this server accepts (4.0 MB)') && str_contains($html, 'CSV or text version'), 'a file over the server\'s upload limit gets a clear message, not "form expired"');
 [, $html] = $get('/door/api-clients', $jar);
 http('POST', "$base/door/api-clients", ['_token' => $token($html), 'name' => 'Partner', 'requests_per_minute' => '5000'], $jar);
 [, $html] = $get('/door/api-clients', $jar);
