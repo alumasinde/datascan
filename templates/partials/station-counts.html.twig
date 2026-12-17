@@ -1,0 +1,13 @@
+{# Registration centres and polling stations for an area. st = StatsService::pollingStations(), total = registered voters on the page. #}
+{% if st %}
+  {% set avg = st.same_date and st.stations > 0 and total ? (total / st.stations)|round : null %}
+  <div>
+    <h3 class="mb-2 text-base font-semibold">Where people vote</h3>
+    <div class="grid {{ avg ? 'grid-cols-3' : 'grid-cols-2' }} divide-x divide-slate-200 rounded-lg bg-slate-50 py-3 text-center ring-1 ring-slate-200">
+      <div class="px-2"><div class="text-xl font-bold tabular-nums text-navy-900">{{ st.centres|num }}</div><div class="text-xs text-slate-600">Registration centres</div></div>
+      <div class="px-2"><div class="text-xl font-bold tabular-nums text-navy-900">{{ st.stations|num }}</div><div class="text-xs text-slate-600">Polling stations</div></div>
+      {% if avg %}<div class="px-2"><div class="text-xl font-bold tabular-nums text-navy-900">{{ avg|num }}</div><div class="text-xs text-slate-600">Voters per station, on average</div></div>{% endif %}
+    </div>
+    <p class="muted mt-1">From IEBC's {{ st.source_level == 'station' ? 'polling-station' : 'registration centre' }} list as at {{ st.as_at_date|long_date }}{% if not st.same_date %}, the latest one published{% endif %}.</p>
+  </div>
+{% endif %}

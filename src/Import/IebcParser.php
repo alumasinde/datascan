@@ -194,10 +194,12 @@ final class IebcParser
         $reCounty = '/^\s*(\d{1,3})\s+' . $name . $numsTail . '/u';
         $reTotal = '/^\s*([^\d]*?)' . $numsTail . '/u';
         // Centre and station names can contain digits ("BOREHOLE 2"), so these rows take exactly
-        // $width numbers at the end and anchor the names on the long codes.
+        // $width numbers at the end and anchor the names on the long codes. In the 2022
+        // per-polling-station file a long centre name runs straight into the station code
+        // ("...NURSERY SCHOOL003016007804701"), so no space is needed before that code.
         $exactTail = '((?:\s+' . $num . '){' . $width . '})\s*$';
         $reStation = '/^\s*(?:(\d{3})\s+' . $name . '\s+)?(\d{3})\s+' . $name . '\s+(\d{4})\s+' . $name
-            . '\s+(\d{3})\s+(\S.*?)\s+(\d{15})\s+(\S.*)' . $exactTail . '/u';
+            . '\s+(\d{3})\s+(\S.*?)\s*(?<!\d)(\d{15})\s+(\S.*)' . $exactTail . '/u';
         $reCentre = '/^\s*(\d{3})\s+' . $name . '\s+(\d{3})\s+' . $name . '\s+(\d{4})\s+' . $name
             . '\s+(\d{13}|\d{3})\s+(\S.*)' . $exactTail . '/u';
 

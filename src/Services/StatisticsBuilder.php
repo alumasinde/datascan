@@ -38,9 +38,12 @@ final class StatisticsBuilder
 
     /**
      * Rebuild statistics and validation for the snapshot of $date (created as a draft if new).
+     * $dataChanged is true after an import: a published snapshot then goes back to draft for review.
+     * A plain rebuild of the same data keeps its status and any accepted exceptions, unless the
+     * checks now fail.
      * @return array{id:int,validation_status:string,report:array}
      */
-    public function build(string $date): array
+    public function build(string $date, bool $dataChanged = true): array
     {
         $this->areas->fillDisplayNamesAndSlugs();
         $rsId = $this->snapshots->ensureForDate($date);
@@ -48,12 +51,12 @@ final class StatisticsBuilder
             FROM snapshots s JOIN area_levels l ON l.id = s.area_level_id JOIN report_types rt ON rt.id = s.report_type_id
             WHERE s.as_at_date = ?', [$date]);
 
-        return $this->db->transaction(function () use ($rsId, $date, $sources) {
+        return $this->db->transaction(function () use ($rsId, $date, $sources, $dataChanged) {
             $this->db->run('DELETE FROM area_statistics WHERE registration_snapshot_id = ?', [$rsId]);
             $checks = [];
             if ($sources === []) {
                 $checks[] = ['check' => 'sources', 'status' => 'fail', 'detail' => 'No imported source file for this date.'];
-                return $this->finish($rsId, $date, $checks, [], null);
+                return $this->finish($rsId, $date, $checks, [], null, $dataChanged);
             }
 
             $built = [];
@@ -120,7 +123,7 @@ final class StatisticsBuilder
                 'deepest_area_level_id' => $this->lookups->id('area_levels', $deepest),
                 'stats_built_at' => gmdate('Y-m-d H:i:s'),
             ]);
-            return $this->finish($rsId, $date, $checks, $discrepancies, $built);
+            return $this->finish($rsId, $date, $checks, $discrepancies, $built, $dataChanged);
         });
     }
 
@@ -221,7 +224,7 @@ final class StatisticsBuilder
         return $checks;
     }
 
-    private function finish(int $rsId, string $date, array $checks, array $discrepancies, ?array $built): array
+    private function finish(int $rsId, string $date, array $checks, array $discrepancies, ?array $built, bool $dataChanged): array
     {
         $failed = array_filter($checks, fn ($c) => $c['status'] === 'fail');
         $status = $failed !== [] ? 'failed' : ($discrepancies !== [] ? 'exceptions' : 'passed');
@@ -237,14 +240,17 @@ final class StatisticsBuilder
             'validation_status_id' => $this->lookups->id('validation_statuses', $status),
             'validation_report' => json_encode($report, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
         ];
-        // New data means the snapshot must be reviewed and published again.
-        if ($current && $current['status'] === 'published') {
-            $update['snapshot_status_id'] = $this->lookups->id('snapshot_statuses', 'draft');
+        $sameReview = !$dataChanged && $current !== null && $status === $current['validation_status'];
+        if (!$sameReview) {
+            // New data, or different check results: review and publish again.
+            if ($current && $current['status'] === 'published') {
+                $update['snapshot_status_id'] = $this->lookups->id('snapshot_statuses', 'draft');
+            }
+            // Accepted exceptions no longer apply once the data changes.
+            $update['exception_note'] = null;
+            $update['exceptions_resolved_by'] = null;
+            $update['exceptions_resolved_at'] = null;
         }
-        // Accepted exceptions no longer apply once the data changes.
-        $update['exception_note'] = null;
-        $update['exceptions_resolved_by'] = null;
-        $update['exceptions_resolved_at'] = null;
         $this->snapshots->update($rsId, $update);
         return ['id' => $rsId, 'validation_status' => $status, 'report' => $report];
     }

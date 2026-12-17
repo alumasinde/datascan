@@ -36,7 +36,7 @@ final class ApiController
         $base = $this->config->appUrl() . '/api/v1';
         $endpoints = [];
         foreach (['overview', 'snapshots', 'snapshots/{id}', 'counties', 'counties/{id}', 'constituencies', 'constituencies/{id}',
-                     'wards', 'wards/{id}', 'rankings', 'comparisons', 'trends', 'trends/growth', 'map', 'search', 'exports/csv'] as $e) {
+                     'wards', 'wards/{id}', 'wards/{id}/polling-stations', 'rankings', 'comparisons', 'trends', 'trends/growth', 'map', 'search', 'exports/csv'] as $e) {
             $endpoints[$e] = $base . '/' . $e;
         }
         return $this->json(['data' => ['name' => $this->config->appName() . ' API', 'version' => 'v1',
@@ -278,8 +278,52 @@ final class ApiController
                 $countyId = (int) $c['id'];
             }
             $area = $this->stats->area($level, $id, $countyId);
-            return $this->envelope($this->stats->profile($rs, $level, $area), $rs);
+            $profile = $this->stats->profile($rs, $level, $area);
+            $profile['polling_stations'] = $this->stationSummary($this->stats->pollingStations($rs, $level, $area));
+            return $this->envelope($profile, $rs);
         });
+    }
+
+    /** GET /wards/{id}/polling-stations: registration centres and polling stations in a ward. */
+    public function wardStations(Request $req): Response
+    {
+        return $this->cached($req, function () use ($req) {
+            $rs = $this->stats->snapshot($req->query('snapshot'));
+            $id = (string) $req->param('id');
+            $countyId = null;
+            if (!ctype_digit($id)) {
+                $c = $this->stats->countyFilter($req->query('county_id'));
+                if ($c === null) {
+                    throw HttpException::badRequest('Look up by IEBC code, or give county_id with a slug.', ['county_id' => 'Needed with a slug.']);
+                }
+                $countyId = (int) $c['id'];
+            }
+            $area = $this->stats->area('ward', $id, $countyId);
+            $ps = $this->stats->pollingStations($rs, 'ward', $area, true);
+            if ($ps === null) {
+                throw new HttpException(404, 'No registration centre or polling station list has been published up to this snapshot.', 'no_station_list');
+            }
+            return $this->envelope([
+                'ward' => $this->stats->areaRef($area, 'ward'),
+                'summary' => $this->stationSummary($ps),
+                'centres' => array_map(fn ($c) => [
+                    'code' => $c['code'], 'name' => $c['display_name'], 'official_name' => $c['name'],
+                    'official' => ['registered_voters' => $c['voters'], 'polling_stations' => $c['station_count']],
+                    'polling_stations' => array_map(fn ($s) => ['code' => $s['code'], 'name' => $s['display_name'], 'official_name' => $s['name'],
+                        'official' => ['registered_voters' => $s['voters']]], $c['stations']),
+                ], $ps['list']),
+            ], $rs);
+        });
+    }
+
+    /** Centre and station counts, with the date of the list they come from. */
+    private function stationSummary(?array $ps): ?array
+    {
+        if ($ps === null) {
+            return null;
+        }
+        return ['official' => ['registration_centres' => $ps['centres'], 'polling_stations' => $ps['stations']],
+            'list_as_at_date' => $ps['as_at_date'], 'same_date_as_snapshot' => $ps['same_date']];
     }
 
     /** @return array{county_id?:int,constituency_id?:int,include_special?:bool} */

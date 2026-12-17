@@ -1,0 +1,11 @@
+                                     INDEPENDENT ELECTORAL AND BOUNDARIES COMMISSION
+                                  REGISTERED VOTERS PER POLLING STATION FOR 2022 GENERAL ELECTIONS
+
+County                                                                                     Reg.
+Code    County Name   Const Code  Const. Name   CAW Code  CAW Name        Centre Code  Reg. Centre Name                            Polling Station Code   Polling Station Name                       Registered Voters
+001     MOMBASA       001         CHANGAMWE     0001      PORT REITZ      001          BOMU PRIMARY SCHOOL                         001001000100101        BOMU PRIMARY SCHOOL                                      673
+001     MOMBASA       001         CHANGAMWE     0001      PORT REITZ      001          BOMU PRIMARY SCHOOL                         001001000100102        BOMU PRIMARY SCHOOL                                      672
+003     KILIFI        016         MALINDI       0078      MALINDI TOWN    047          MALINDI MUNICIPAL STADIUM NURSERY SCHOOL003016007804701      MALINDI MUNICIPAL STADIUM NURSERY SCHOOL                 638
+003     KILIFI        016         MALINDI       0078      MALINDI TOWN    047          MALINDI MUNICIPAL STADIUM NURSERY SCHOOL003016007804702      MALINDI MUNICIPAL STADIUM NURSERY SCHOOL                 637
+                                                                                                                                                                                  Page 1 of 1
+Total                                                                                                                                                                                  2,620

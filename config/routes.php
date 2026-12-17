@@ -38,6 +38,7 @@ return function (App $app): Router {
         $r->get('constituencies/{id:[a-z0-9-]+}', [ApiController::class, 'constituency']);
         $r->get('wards', [ApiController::class, 'wards']);
         $r->get('wards/{id:[a-z0-9-]+}', [ApiController::class, 'ward']);
+        $r->get('wards/{id:[a-z0-9-]+}/polling-stations', [ApiController::class, 'wardStations']);
         $r->get('rankings', [ApiController::class, 'rankings']);
         $r->get('comparisons', [ApiController::class, 'comparisons']);
         $r->get('trends', [ApiController::class, 'trends']);
@@ -90,6 +91,7 @@ return function (App $app): Router {
         $r->post('snapshots/{id:[0-9]+}/resolve', [SnapshotController::class, 'resolve'], ['can:snapshots.resolve_exceptions']);
         $r->post('snapshots/{id:[0-9]+}/publish', [SnapshotController::class, 'publish'], ['can:snapshots.publish']);
         $r->post('snapshots/{id:[0-9]+}/withdraw', [SnapshotController::class, 'withdraw'], ['can:snapshots.withdraw']);
+        $r->post('snapshots/{id:[0-9]+}/delete', [SnapshotController::class, 'deleteDraft'], ['can:snapshots.delete_draft']);
 
         $r->get('areas', [AreaController::class, 'index'], ['can:areas.edit']);
         $r->post('areas/{level:county|constituency|ward}/{code:[0-9]+}', [AreaController::class, 'update'], ['can:areas.edit']);

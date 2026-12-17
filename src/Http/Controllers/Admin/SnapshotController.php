@@ -66,6 +66,22 @@ final class SnapshotController extends AdminController
         return $this->act($req, fn (int $id, int $by) => $this->service->withdraw($id, $by, $reason), 'Withdrawn. It no longer appears on the public site.');
     }
 
+    /** Delete a draft that was never published, for example one imported with the wrong date. The date must be typed to confirm. */
+    public function deleteDraft(Request $req): Response
+    {
+        $id = (int) $req->param('id');
+        $s = $this->snapshots->find($id) ?? throw HttpException::notFound('Snapshot not found.');
+        if (trim((string) $req->input('confirm_date')) !== $s['as_at_date']) {
+            return $this->redirect("snapshots/$id", null, 'Type the snapshot date (' . $s['as_at_date'] . ') to confirm the delete.');
+        }
+        try {
+            $this->service->deleteDraft($id, $this->adminId($req));
+        } catch (\DomainException $e) {
+            return $this->redirect("snapshots/$id", null, $e->getMessage());
+        }
+        return $this->redirect('snapshots', 'Draft for ' . $s['as_at_date'] . ' deleted, with all of its imported figures.');
+    }
+
     private function act(Request $req, callable $fn, string $ok): Response
     {
         $id = (int) $req->param('id');

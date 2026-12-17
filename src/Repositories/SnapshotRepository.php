@@ -107,4 +107,21 @@ final class SnapshotRepository
         $sets = implode(', ', array_map(fn ($k) => "$k = ?", array_keys($data)));
         $this->db->run("UPDATE registration_snapshots SET $sets WHERE id = ?", [...array_values($data), $id]);
     }
+
+    /**
+     * Remove a draft registration snapshot and the source tables loaded for its date. Counts,
+     * statistics and discrepancies go with them (ON DELETE CASCADE).
+     *
+     * @return list<string> the source file names that were loaded for that date
+     */
+    public function deleteDraft(int $id, string $date): array
+    {
+        return $this->db->transaction(function () use ($id, $date): array {
+            $files = array_column($this->db->all('SELECT DISTINCT d.original_filename FROM snapshots s
+                JOIN source_documents d ON d.id = s.source_document_id WHERE s.as_at_date = ?', [$date]), 'original_filename');
+            $this->db->run('DELETE FROM registration_snapshots WHERE id = ?', [$id]);
+            $this->db->run('DELETE FROM snapshots WHERE as_at_date = ?', [$date]);
+            return $files;
+        });
+    }
 }

@@ -8,6 +8,7 @@ use App\Core\Config;
 use App\Core\Database;
 use App\Core\HttpException;
 use App\Repositories\AreaRepository;
+use App\Repositories\PollingStationRepository;
 use App\Repositories\SnapshotRepository;
 use App\Repositories\StatisticsRepository;
 
@@ -31,7 +32,36 @@ final class StatsService
         private readonly SnapshotRepository $snapshots,
         private readonly StatisticsRepository $stats,
         private readonly AreaRepository $areas,
+        private readonly PollingStationRepository $stations,
     ) {
+    }
+
+    // ---- registration centres and polling stations ------------------------------------------
+
+    /**
+     * Centre and polling-station counts for Kenya ($level null) or one area, from the newest
+     * published centre or station list up to the snapshot's date. With $withList, a ward also
+     * gets its centres and their stations. Null when no such list has been published.
+     */
+    public function pollingStations(array $rs, ?string $level = null, ?array $area = null, bool $withList = false): ?array
+    {
+        $src = $this->stations->source($rs['as_at_date']);
+        if ($src === null) {
+            return null;
+        }
+        $counts = $level === null ? $this->stations->nationalCounts($src) : $this->stations->counts($src, $level, (int) $area['id']);
+        if ($counts['centres'] === 0) {
+            return null;
+        }
+        $out = $counts + [
+            'as_at_date' => $src['as_at_date'],
+            'same_date' => $src['as_at_date'] === $rs['as_at_date'],
+            'source_level' => $src['level'],
+        ];
+        if ($withList && $level === 'ward') {
+            $out['list'] = $this->stations->centresInWard($src, (int) $area['id']);
+        }
+        return $out;
     }
 
     // ---- snapshots -------------------------------------------------------------------------

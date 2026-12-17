@@ -143,6 +143,33 @@ check($cmp('constituency', 'county') === [] && $cmp('ward', 'constituency') === 
 check($cmp('centre', 'county') === [] && $cmp('centre', 'prisons') === [] && $cmp('centre', 'diaspora') === [], 'centres roll up to counties, prisons and diaspora');
 check($cmp('centre', 'ward') === ['W1111 differs: 15751 vs 15664.', 'W1112 differs: 18975 vs 19062.'], "IEBC's centre and ward files disagree on 2 Kimilili wards by 87 voters");
 
+section('Parser: 2022 per-polling-station list');
+$stFile = "$real2022/rov_per_polling_station.txt";
+$sp = $parser->parseFile($stFile, '2022-06-21');
+$stRows = $sp->tables[0]->rows ?? [];
+check($sp->ok() && $sp->errors === [] && $sp->tables[0]->level === 'station', 'polling-station file parses with no errors: ' . implode(' | ', array_slice($sp->errors, 0, 3)));
+check(count($stRows) === 46229 && $sp->tables[0]->grandTotal === [22120458], '46,229 polling stations adding up to the printed 22,120,458');
+$perCentre = [];
+foreach ($stRows as $row) {
+    $perCentre[$row['centre_code']] ??= [0, 0];
+    $perCentre[$row['centre_code']][0] += $row['values'][0];
+    $perCentre[$row['centre_code']][1]++;
+}
+$fromCentreFile = array_map(fn ($row) => $row['values'], $byCentre);
+ksort($perCentre);
+ksort($fromCentreFile);
+check($perCentre === $fromCentreFile, 'every one of the 27,396 centres has the same voters and station count in both IEBC lists');
+$glued = array_values(array_filter($stRows, fn ($row) => $row['station_code'] === '003016007804701'))[0] ?? null;
+check($glued !== null && $glued['centre_code'] === '0030160078047' && $glued['centre_name'] === 'MALINDI MUNICIPAL STADIUM NURSERY SCHOOL', 'a long centre name printed against the station code is split correctly');
+check(Validator::compareTables(array_map(fn ($row) => ['values' => [$row['values'][0]]] + $row, $stRows), 'station', $tot('ward'), 'ward')[0]
+    === ['W1111 differs: 15751 vs 15664.', 'W1112 differs: 18975 vs 19062.'], 'stations roll up to the ward file except the same 2 Kimilili wards');
+$lay = $parser->parseFile("$fx/rov-2022-polling-station-layout.txt", '2022-06-21');
+check($lay->ok() && count($lay->tables[0]->rows) === 4 && $lay->tables[0]->rows[2]['centre_code'] === '0030160078047', 'the same list as laid out by pdftotext -layout (wide columns, glued name) parses');
+$tmp = tempnam(sys_get_temp_dir(), 'kve') . '.txt';
+file_put_contents($tmp, str_replace('2,620', '2,621', (string) file_get_contents("$fx/rov-2022-polling-station-layout.txt")));
+check(!$parser->parseFile($tmp, '2022-06-21')->ok(), 'and a station list whose rows do not add up to its total is rejected');
+@unlink($tmp);
+
 if (in_array('--unit', $argv, true)) {
     echo "\n$tests checks, $failures failed\n";
     exit($failures === 0 ? 0 : 1);
@@ -213,7 +240,10 @@ $b = $load("$real2022/{$files2022['centre']}", '2022-06-21', null, true);
 check($b['status'] === 'imported_with_differences', 'centre file loads once differences are accepted, and they are recorded');
 $s22 = $snaps->findByDate('2022-06-21');
 check($s22['validation_status'] === 'exceptions', '2022 snapshot needs a decision on its exceptions');
-check(count($snaps->discrepancies('2022-06-21')) === 2, 'two recorded differences');
+$b = $load($stFile, '2022-06-21', null, true);
+check($b['status'] === 'imported_with_differences', 'polling-station list loads alongside, with the same Kimilili difference accepted');
+check((int) $db->value("SELECT sn.area_count FROM snapshots sn JOIN area_levels l ON l.id = sn.area_level_id WHERE sn.as_at_date = '2022-06-21' AND l.code = 'station' AND sn.scope_key = 'ALL'") === 46229, '46,229 polling stations stored for 2022');
+check(count($snaps->discrepancies('2022-06-21')) === 4, 'the 2 Kimilili differences are recorded once for each of the two lists');
 $threw = fn (callable $f) => (function () use ($f) {
     try {
         $f();
@@ -228,6 +258,17 @@ $snapSvc->resolveExceptions((int) $s22['id'], null, "IEBC's centre and ward file
 $snapSvc->publish((int) $s22['id'], null);
 check($snaps->findByDate('2022-06-21')['status'] === 'published', '2022 snapshot published with its note');
 check($snaps->findByDate('2026-12-08')['total_registered'] == 25442749, '2026 snapshot untouched by the 2022 imports');
+$snapSvc->rebuild((int) $s22['id'], null);
+check($snaps->findByDate('2022-06-21')['status'] === 'published', 'a plain rebuild keeps a published snapshot on the site');
+check($threw(fn () => $snapSvc->deleteDraft((int) $s22['id'], null)), 'a published snapshot cannot be deleted');
+$b = $load("$real2022/{$files2022['prisons']}", '2022-06-30');
+$wrongDate = $snaps->findByDate('2022-06-30');
+check($b['status'] === 'imported' && $wrongDate['status'] === 'draft', 'a file imported with the wrong date makes a draft');
+$snapSvc->deleteDraft((int) $wrongDate['id'], null);
+check($snaps->findByDate('2022-06-30') === null && (int) $db->value("SELECT COUNT(*) FROM snapshots WHERE as_at_date = '2022-06-30'") === 0, 'that draft and its figures can be deleted');
+check($snaps->findByDate('2022-06-21')['status'] === 'published', 'the real 2022 snapshot is left alone');
+$load("$real2022/{$files2022['prisons']}", '2022-06-29');
+$draftId = (int) $snaps->findByDate('2022-06-29')['id'];
 
 // =============================================================================== over HTTP
 $auth = $app->get(AuthService::class);
@@ -290,6 +331,11 @@ check($st === 200 && substr_count($xml, '<loc>') >= 47 + 290, 'sitemap lists eve
 [$st, $html, $hd] = $get('/');
 check(str_contains($hd['content-security-policy'] ?? '', "script-src 'self'") && !preg_match('/<script(?![^>]*(src=|application\/ld\+json))/', $html), 'no inline scripts, CSP allows only own scripts');
 check(str_contains($html, '25,442,749'), 'home page shows the 25,442,749 total from the database');
+[$st, $html] = $get('/counties/mombasa/wards/port-reitz');
+check($st === 200 && str_contains($html, 'id="centre-list"') && str_contains($html, 'Bomu Primary School') && str_contains($html, '001001000100114'), 'ward page lists its registration centres and their polling stations');
+[, $html] = $get('/?snapshot=2022-06-21');
+check(str_contains($html, '46,229') && str_contains($html, 'Polling stations'), '2022 home page shows 46,229 polling stations in place of the missing sex and age split');
+check(!str_contains($get('/counties/muranga')[1], "Murang'A"), "names keep a lower-case letter after an apostrophe (Murang'a)");
 
 section('HTTP: API v1');
 $o = $json('/api/v1/overview');
@@ -312,6 +358,11 @@ check($get('/api/v1/counties/999')[0] === 404, 'unknown county is 404');
 check($st === 200 && str_contains($hd['content-type'] ?? '', 'text/csv') && substr_count(trim($csv), "\n") >= 17, 'CSV export of Nairobi constituencies');
 [$st, , $hd] = $get('/api/v1/overview');
 check(isset($hd['x-ratelimit-limit']) && isset($hd['etag']), 'rate limit and cache headers present');
+
+$ps = $json('/api/v1/wards/0001/polling-stations');
+check(($ps['data']['summary']['official']['registration_centres'] ?? 0) === 6 && ($ps['data']['summary']['official']['polling_stations'] ?? 0) === 29, 'API: Port Reitz has 6 centres and 29 polling stations');
+check(($ps['data']['centres'][0]['official']['registered_voters'] ?? 0) === 9411 && count($ps['data']['centres'][0]['polling_stations'] ?? []) === 14, 'API: Bomu Primary School, 9,411 voters across 14 stations');
+check(($json('/api/v1/counties/047')['data']['polling_stations']['official']['polling_stations'] ?? 0) === 3643, 'API: Nairobi has 3,643 polling stations');
 
 section('HTTP: admin area');
 check($get('/admin')[0] === 404 && $get('/admin/login')[0] === 404, 'nothing answers at /admin');
@@ -340,6 +391,12 @@ check(!preg_match('/kve_[0-9a-f]{48}/', $get('/door/api-clients', $jar)[1]), 'an
 [, , $hd] = $get('/api/v1/overview', null, ['X-API-Key: ' . ($km[0] ?? '')]);
 check(($hd['x-ratelimit-limit'] ?? '') === '5000', 'the key raises the API limit to 5000 a minute');
 check(http('POST', "$base/door/cache/clear", ['_token' => 'nope'], $jar)[0] === 419, 'admin action with a wrong CSRF token is refused');
+[, $html] = $get("/door/snapshots/$draftId", $jar);
+check(str_contains($html, 'Delete this draft'), 'a draft that was never published offers Delete');
+check(http('POST', "$base/door/snapshots/$draftId/delete", ['_token' => $token($html), 'confirm_date' => '2022-06-21'], $jar)[0] === 303 && $snaps->findByDate('2022-06-29') !== null, 'the delete needs the right date typed');
+[$st, , $hd] = http('POST', "$base/door/snapshots/$draftId/delete", ['_token' => $token($html), 'confirm_date' => '2022-06-29'], $jar);
+check($st === 303 && str_ends_with($hd['location'] ?? '', '/door/snapshots') && $snaps->findByDate('2022-06-29') === null, 'with it, the draft is deleted');
+check(!str_contains($get('/door/snapshots/2', $jar)[1], 'Delete this draft'), 'a published snapshot does not offer Delete');
 [, $html] = $get('/door', $jar);
 check(http('POST', "$base/door/logout", ['_token' => $token($html)], $jar)[0] === 303 && $get('/door', $jar)[0] === 302, 'sign out ends the session');
 

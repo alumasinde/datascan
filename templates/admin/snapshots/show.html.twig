@@ -118,5 +118,18 @@
     </form>
   </section>
   {% endif %}
+
+  {% if s.status == 'draft' and not s.published_at and 'snapshots.delete_draft' in perms %}
+  <section class="card ring-rose-200">
+    <div class="card-head"><h2 class="font-bold">Delete this draft</h2></div>
+    <form method="post" action="{{ admin_url('snapshots/' ~ s.id ~ '/delete') }}" class="card-body space-y-3">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <p class="text-sm">For a draft imported by mistake, for example with the wrong date. This removes the draft and every figure imported for {{ s.as_at_date|long_date }}. It cannot be undone, and the action is kept in the audit log.</p>
+      <label class="label" for="confirm_date">Type {{ s.as_at_date }} to confirm</label>
+      <input class="input" id="confirm_date" name="confirm_date" required pattern="{{ s.as_at_date }}" autocomplete="off" inputmode="numeric">
+      <button type="submit" class="btn btn-danger">Delete draft</button>
+    </form>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

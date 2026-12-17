@@ -47,6 +47,7 @@ final class PageController extends WebController
             'selected' => $this->panelProfile($rs, $counties[0]['area']['code'] ?? null),
             'compare' => $compare,
             'series' => $this->stats->series('national', null),
+            'stations' => $this->stats->pollingStations($rs),
         ]);
     }
 
@@ -126,6 +127,7 @@ final class PageController extends WebController
         $data = [
             'nav' => 'explore', 'rs' => $rs, 'meta' => $this->stats->snapshotMeta($rs), 'level' => $level, 'p' => $p,
             'facts' => $this->stats->describe($p, $rs), 'series' => $series,
+            'stations' => $this->stats->pollingStations($rs, $level, $area, true),
         ];
         if ($level === 'ward' && !$this->config->bool('SEO_INDEX_WARDS', false)) {
             $data['robots'] = 'noindex, follow';

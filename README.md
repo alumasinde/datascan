@@ -72,6 +72,18 @@ public site only shows published ones.
 4. **Accept exceptions** if any, with a note. The note is shown on the public About page.
 5. **Publish.** Withdraw takes a snapshot off the site again without deleting it.
 
+A draft that was never published can be deleted (snapshot page, "Delete this draft", or
+`snapshot:delete-draft DATE`), for example after importing a file with the wrong date. Rebuild
+re-runs the checks without taking a published snapshot off the site.
+
+**Polling stations.** IEBC's 2022 per-polling-station list (`rov_per_polling_station.txt`, or the
+same list as a PDF) loads like any other file for its date. It must add up to its printed total
+(46,229 stations, 22,120,458 voters in 2022) and is compared with the other files of that date.
+Ward pages then list each registration centre with its polling stations, and county,
+constituency and ward pages show centre and station counts. When only the registration centre
+list is loaded, station counts come from the count it prints per centre. A later snapshot
+without its own list shows the latest published one, with its date.
+
 The same steps from the command line:
 
 ```bash
@@ -82,6 +94,7 @@ for f in rov_per_county.pdf rov_per_constituency.pdf rov_per_caw.pdf rov_per_pri
   php bin/console import data/iebc/2022/$f --as-at=2022-06-21
 done
 php bin/console import data/iebc/2022/rov_per_Reg_Centre.txt --as-at=2022-06-21 --accept-differences
+php bin/console import data/iebc/2022/rov_per_polling_station.txt --as-at=2022-06-21 --accept-differences
 php bin/console snapshot:accept 2022-06-21 --note="IEBC's centre and ward files differ by 87 voters in Kimilili wards 1111 and 1112."
 php bin/console snapshot:publish 2022-06-21
 ```
@@ -112,6 +125,7 @@ GET /api/v1/rankings?level=constituency&metric=youth_share
 GET /api/v1/comparisons?level=county&ids=47,22
 GET /api/v1/trends?level=county&id=47
 GET /api/v1/exports/csv?level=ward&county_id=47
+GET /api/v1/wards/{id}/polling-stations
 ```
 
 Each address is limited to `API_RATE_LIMIT_PER_MINUTE` requests a minute. Partners can get an

@@ -43,19 +43,19 @@
   </div>
 </div>
 
-<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Headline figures">
+<section class="kpi-grid" aria-label="Headline figures">
   <div class="kpi" style="--kpi-accent:#0b1f44"><span class="kpi-icon bg-navy-900">{{ ui.icon('users') }}</span><div class="min-w-0">
     <div class="kpi-label">Registered voters</div><div class="kpi-value">{{ o.registered_voters|num }}</div>
-    {% if c.change_since_previous is defined %}{{ m.change(c.change_since_previous.registered_voters_pct, 'since ' ~ p.previous_snapshot.as_at_date|month_year) }}{% elseif c.share_of_national is defined %}<div class="muted">{{ c.share_of_national|pct(2) }} of Kenya</div>{% endif %}</div></div>
+    {% if c.change_since_previous is defined %}{{ m.change(c.change_since_previous.registered_voters_pct, 'since ' ~ p.previous_snapshot.as_at_date|month_year) }}{% elseif c.share_of_national is defined %}<div class="kpi-note">{{ c.share_of_national|pct(2) }} of Kenya</div>{% endif %}</div></div>
   <div class="kpi" style="--kpi-accent:#6d3ad6"><span class="kpi-icon bg-youth-600">{{ ui.icon('cap') }}</span><div class="min-w-0">
     <div class="kpi-label">Aged 18–35</div><div class="kpi-value">{{ o.age_18_35|num }}</div>
-    {% if c.youth_share is not null %}<span class="chip bg-youth-50 text-youth-700">{{ c.youth_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}</div></div>
+    {% if c.youth_share is not null %}<span class="chip bg-youth-50 text-youth-700">{{ c.youth_share|pct }} of total</span>{% else %}<div class="kpi-note">No split in this IEBC file</div>{% endif %}</div></div>
   <div class="kpi" style="--kpi-accent:#1d6ae5"><span class="kpi-icon bg-male-500">{{ ui.icon('male') }}</span><div class="min-w-0">
     <div class="kpi-label">Male</div><div class="kpi-value">{{ o.male|num }}</div>
-    {% if c.male_share is not null %}<span class="chip bg-male-50 text-male-700">{{ c.male_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}</div></div>
+    {% if c.male_share is not null %}<span class="chip bg-male-50 text-male-700">{{ c.male_share|pct }} of total</span>{% else %}<div class="kpi-note">No split in this IEBC file</div>{% endif %}</div></div>
   <div class="kpi" style="--kpi-accent:#ec4899"><span class="kpi-icon bg-female-500">{{ ui.icon('female') }}</span><div class="min-w-0">
     <div class="kpi-label">Female</div><div class="kpi-value">{{ o.female|num }}</div>
-    {% if c.female_share is not null %}<span class="chip bg-female-50 text-female-700">{{ c.female_share|pct }} of total</span>{% else %}<div class="muted">Not in this snapshot</div>{% endif %}</div></div>
+    {% if c.female_share is not null %}<span class="chip bg-female-50 text-female-700">{{ c.female_share|pct }} of total</span>{% else %}<div class="kpi-note">No split in this IEBC file</div>{% endif %}</div></div>
 </section>
 
 <div class="mt-5 grid gap-5 xl:grid-cols-12">
@@ -64,6 +64,7 @@
     <div class="card-body">
       <ul class="space-y-2 text-[0.95rem] leading-6">{% for f in facts %}<li class="flex gap-2">{{ ui.icon('check', 'mt-1 h-4 w-4 shrink-0 text-emerald-600') }}<span>{{ f }}</span></li>{% endfor %}</ul>
       <p class="muted mt-3">These sentences are worked out from the IEBC figures on this page.</p>
+      {% if stations %}<div class="mt-5">{% include 'partials/station-counts.html.twig' with {st: stations, total: o.registered_voters} %}</div>{% endif %}
       {% if p.ranks.total is defined and p.ranks.total %}
       <h3 class="mb-2 mt-5 text-base font-semibold">Rankings</h3>
       <table class="table">
@@ -102,9 +103,11 @@
     <select class="select ml-auto w-auto bg-white" data-map-metric data-no-autosubmit aria-label="Shade by">
       <option value="total">Registered voters</option><option value="youth_share">Youth share</option><option value="female_share">Female share</option>
     </select></div>
-  <div class="card-body grid gap-4 md:grid-cols-[1fr_12rem]">
-    <div class="map" data-map data-level="ward" data-fixed-level="1" data-metric="total" data-county="{{ level == 'county' ? a.code : a.county.code }}" data-focus="{{ level == 'ward' ? a.code }}" data-snapshot="{{ snap }}" data-legend="#area-legend" role="img" aria-label="Ward map"></div>
-    <div id="area-legend"></div>
+  <div class="card-body">
+    <div class="map-wrap">
+      <div class="map" data-map data-level="ward" data-fixed-level="1" data-metric="total" data-county="{{ level == 'county' ? a.code : a.county.code }}" data-focus="{{ level == 'ward' ? a.code }}" data-snapshot="{{ snap }}" data-legend="#area-legend" role="region" aria-label="Ward map. The table below lists the same wards."></div>
+      <div id="area-legend" class="map-legend" aria-live="polite"></div>
+    </div>
   </div>
 </section>
 {% endif %}
@@ -125,6 +128,50 @@
       </tbody>
     </table>
   </div>
+</section>
+{% endif %}
+
+{% if level == 'ward' and stations and stations.list is defined and stations.list|length %}
+<section class="card mt-5" aria-labelledby="ps-h">
+  <div class="card-head flex-wrap">{{ ui.icon('pin') }}<h2 id="ps-h">Registration centres and polling stations</h2>
+    <span class="ml-auto text-xs text-slate-300">{{ stations.centres|num }} centres · {{ stations.stations|num }} stations</span></div>
+  <div class="card-body pb-2">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <p class="muted max-w-2xl">Registered voters per centre and per polling station (stream) as IEBC printed them in its list as at
+        <strong class="text-slate-700">{{ stations.as_at_date|long_date }}</strong>.{% if not stations.same_date %} IEBC has not published a centre list for {{ rs.as_at_date|long_date }}, so these figures are older than the rest of this page.{% endif %}
+        Open a centre to see its polling stations.</p>
+      {% if stations.list|length > 8 %}
+      <div class="w-full sm:w-64"><label class="sr-only" for="centre-filter">Filter centres</label>
+        <input id="centre-filter" type="search" class="input" placeholder="Filter centres…" data-filter="#centre-list" autocomplete="off"></div>
+      {% endif %}
+    </div>
+  </div>
+  <ul id="centre-list" class="divide-y divide-slate-100 border-t border-slate-100" role="list">
+    {% for ctr in stations.list %}
+    <li data-filter-item>
+      <details class="group">
+        <summary class="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-slate-50">
+          {{ ui.icon('chevron', 'h-4 w-4 shrink-0 -rotate-90 text-slate-400 transition group-open:rotate-0') }}
+          <span class="min-w-0 flex-1"><span class="block truncate font-medium text-navy-900">{{ ctr.display_name }}</span><span class="text-xs text-slate-500">Centre {{ ctr.code }}</span></span>
+          {% if ctr.station_count is not null %}<span class="chip shrink-0 bg-slate-100 text-slate-700">{{ ctr.station_count }} {{ ctr.station_count == 1 ? 'station' : 'stations' }}</span>{% endif %}
+          <span class="w-24 shrink-0 text-right font-semibold tabular-nums text-navy-900">{{ ctr.voters|num }}</span>
+        </summary>
+        {% if ctr.stations|length %}
+        <div class="overflow-x-auto bg-slate-50/60 px-4 pb-3 pl-11">
+          <table class="table">
+            <thead><tr><th scope="col">Polling station</th><th scope="col">Code</th><th scope="col" class="num">Registered voters</th></tr></thead>
+            <tbody>{% for st in ctr.stations %}<tr><td>{{ st.display_name }}{% if ctr.stations|length > 1 %} <span class="muted">(stream {{ st.code|slice(-2) }})</span>{% endif %}</td><td class="tabular-nums text-slate-600">{{ st.code }}</td><td class="num">{{ st.voters|num }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="muted px-4 pb-3 pl-11">IEBC's list for this date gives the number of polling stations per centre, not the stations themselves.</p>
+        {% endif %}
+      </details>
+    </li>
+    {% endfor %}
+    <li class="hidden px-4 py-3 text-sm text-slate-500" data-filter-empty>No centre matches that name.</li>
+  </ul>
+  <p class="px-4 py-3 text-xs text-slate-500"><a href="/api/v1/wards/{{ a.code }}/polling-stations{{ sq }}" hx-boost="false">This list as JSON</a></p>
 </section>
 {% endif %}
 

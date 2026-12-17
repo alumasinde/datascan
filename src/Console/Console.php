@@ -28,6 +28,7 @@ final class Console
       snapshot:accept DATE --note="..."        Accept documented exceptions (with a reason)
       snapshot:publish DATE [--title="..."]    Publish a snapshot that passed validation
       snapshot:withdraw DATE --reason="..."    Take a published snapshot off the public site
+      snapshot:delete-draft DATE               Delete a draft that was never published (wrong date, wrong file)
       admin:create --email=E --name=N [--role=super-admin]
                                                Create an administrator (password asked, or ADMIN_PASSWORD env)
       cache:clear                              Clear the public statistics cache
@@ -54,6 +55,7 @@ final class Console
                 'snapshot:accept' => $this->accept($args, $opts),
                 'snapshot:publish' => $this->publish($args, $opts),
                 'snapshot:withdraw' => $this->withdraw($args, $opts),
+                'snapshot:delete-draft' => $this->deleteDraft($args),
                 'admin:create' => $this->createAdmin($opts),
                 'cache:clear' => $this->cacheClear(),
                 'geo:build' => $this->geo($args),
@@ -162,6 +164,13 @@ final class Console
     {
         $this->app->get(SnapshotService::class)->withdraw($this->snapshotId($args), null, (string) ($opts['reason'] ?? 'withdrawn from console'));
         echo "Withdrawn.\n";
+        return 0;
+    }
+
+    private function deleteDraft(array $args): int
+    {
+        $this->app->get(SnapshotService::class)->deleteDraft($this->snapshotId($args), null);
+        echo "Draft deleted.\n";
         return 0;
     }
 

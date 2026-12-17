@@ -27,7 +27,7 @@ final class SnapshotService
     public function rebuild(int $id, ?int $adminId): array
     {
         $s = $this->snapshots->find($id) ?? throw new \DomainException('Snapshot not found.');
-        $result = $this->builder->build($s['as_at_date']);
+        $result = $this->builder->build($s['as_at_date'], false);
         $this->audit->log($adminId, 'snapshot.rebuild', 'registration_snapshot', $id, ['validation' => $result['validation_status']]);
         if ($s['status'] === 'published') {
             $this->cache->flush();
@@ -87,5 +87,20 @@ final class SnapshotService
         $this->snapshots->update($id, ['snapshot_status_id' => $this->lookups->id('snapshot_statuses', 'withdrawn')]);
         $this->cache->flush();
         $this->audit->log($adminId, 'snapshot.withdraw', 'registration_snapshot', $id, ['reason' => $reason]);
+    }
+
+    /**
+     * Delete a draft that was never published, with the files loaded for its date. Use it when a
+     * file went in under the wrong date. Published and withdrawn snapshots stay: history is kept.
+     */
+    public function deleteDraft(int $id, ?int $adminId): void
+    {
+        $s = $this->snapshots->find($id) ?? throw new \DomainException('Snapshot not found.');
+        if ($s['status'] !== 'draft' || $s['published_at'] !== null) {
+            throw new \DomainException('Only a draft that was never published can be deleted.');
+        }
+        $files = $this->snapshots->deleteDraft($id, $s['as_at_date']);
+        $this->audit->log($adminId, 'snapshot.delete_draft', 'registration_snapshot', $id,
+            ['date' => $s['as_at_date'], 'total' => $s['total_registered'], 'files' => $files]);
     }
 }
