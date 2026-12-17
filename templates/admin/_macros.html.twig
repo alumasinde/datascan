@@ -24,3 +24,14 @@
 {% endmacro %}
 
 {% macro when(ts) %}{% if ts %}<time datetime="{{ ts|date('c', 'UTC') }}" title="{{ ts }} UTC">{{ ts|date('j M Y, H:i', 'UTC') }}</time>{% else %}<span class="muted">—</span>{% endif %}{% endmacro %}
+
+{# Audit actions in words. Unknown codes are shown as they are. #}
+{% macro action_label(action) %}{{ {
+  'auth.login': 'signed in', 'auth.logout': 'signed out', 'auth.failed': 'failed to sign in', 'auth.locked': 'account locked after failed sign-ins',
+  'import.preview': 'checked an upload', 'import.confirm': 'imported a file', 'import.discard': 'discarded an upload', 'import.failed': 'import failed',
+  'snapshot.rebuild': 'rebuilt a snapshot', 'snapshot.exceptions_accepted': 'accepted exceptions on a snapshot', 'snapshot.publish': 'published a snapshot',
+  'snapshot.withdraw': 'withdrew a snapshot', 'snapshot.delete_draft': 'deleted a draft snapshot',
+  'area.rename': 'renamed an area', 'cache.clear': 'cleared the statistics cache',
+  'user.create': 'added an administrator', 'user.update': 'changed an administrator', 'role.create': 'added a role', 'role.update': 'changed a role', 'role.delete': 'deleted a role',
+  'api_client.create': 'issued an API key', 'api_client.enable': 'turned an API key back on', 'api_client.revoke': 'revoked an API key'
+}[action] ?? action }}{% endmacro %}

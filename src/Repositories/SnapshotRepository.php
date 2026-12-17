@@ -119,6 +119,8 @@ final class SnapshotRepository
         return $this->db->transaction(function () use ($id, $date): array {
             $files = array_column($this->db->all('SELECT DISTINCT d.original_filename FROM snapshots s
                 JOIN source_documents d ON d.id = s.source_document_id WHERE s.as_at_date = ?', [$date]), 'original_filename');
+            $this->db->run("UPDATE import_batches SET import_batch_status_id = (SELECT id FROM import_batch_statuses WHERE code = 'draft_deleted')
+                WHERE registration_snapshot_id = ? AND import_batch_status_id IN (SELECT id FROM import_batch_statuses WHERE code IN ('imported', 'imported_with_differences', 'unchanged'))", [$id]);
             $this->db->run('DELETE FROM registration_snapshots WHERE id = ?', [$id]);
             $this->db->run('DELETE FROM snapshots WHERE as_at_date = ?', [$date]);
             return $files;

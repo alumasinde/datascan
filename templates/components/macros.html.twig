@@ -4,9 +4,9 @@
 {% macro change(ratio, label = 'vs previous snapshot') %}
   {% import 'components/icons.html.twig' as ui %}
   {% if ratio is not null %}
-    <span class="inline-flex items-center gap-1 text-sm {{ ratio >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+    <span class="inline-flex flex-wrap items-center gap-x-1 text-xs sm:text-sm {{ ratio >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
       {{ ui.icon(ratio >= 0 ? 'up' : 'down', 'h-3.5 w-3.5') }}<strong>{{ ratio|signed_pct }}</strong>
-      <span class="text-slate-600">{{ label }}</span>
+      <span class="whitespace-nowrap text-slate-600">{{ label }}</span>
     </span>
   {% endif %}
 {% endmacro %}

@@ -27,7 +27,8 @@
   .card { @apply rounded-xl bg-white shadow-card ring-1 ring-slate-200/70; }
   .card-head { @apply flex items-center gap-3 rounded-t-xl bg-navy-900 px-4 py-3 text-white; }
   .card-head h2, .card-head h3 { @apply text-base font-semibold text-white; }
-  .card-head svg { @apply h-5 w-5 text-white; }
+  .card-head > svg { @apply h-5 w-5 shrink-0 text-white; }
+  .card-head > a:not(.btn) { @apply ml-auto text-gold-300 no-underline hover:text-white hover:underline; }
   .card-body { @apply p-4; }
 
   .kpi-grid { @apply grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4; }
@@ -83,13 +84,16 @@
   .alert-error { @apply rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800; }
 
   /* map */
-  .map { @apply h-[22rem] w-full rounded-lg bg-slate-50 md:h-[26rem]; }
+  .map { @apply relative isolate h-[22rem] w-full overflow-hidden rounded-lg bg-slate-50 md:h-[26rem]; }
   .map.leaflet-container { background: theme('colors.slate.50'); font-family: inherit; font-size: 0.75rem; }
   .map .leaflet-control-attribution { @apply rounded-tl bg-white/80 px-1.5 text-[0.7rem] text-slate-500; }
   .map .leaflet-tooltip { @apply rounded-md border-0 px-2.5 py-1.5 text-xs shadow-lg; }
   .legend-swatch { @apply inline-block h-3.5 w-3.5 rounded-sm align-middle; }
-  .map-wrap { @apply relative; }
-  .map-legend { @apply pointer-events-none absolute bottom-3 left-3 z-[500] rounded-lg bg-white/90 px-3 py-2 shadow ring-1 ring-slate-200 empty:hidden; }
+  .map-wrap { @apply relative overflow-hidden rounded-lg; }
+  /* Bottom right sits over the Indian Ocean on the Kenya map, clear of the attribution line. */
+  .map-legend { @apply pointer-events-none absolute bottom-6 right-2 z-[500] max-w-[11rem] rounded-lg bg-white/90 px-2 py-1.5 shadow ring-1 ring-slate-200 empty:hidden sm:px-3 sm:py-2; }
+  .map-legend ul { @apply space-y-0.5 text-[0.7rem] sm:text-xs; }
+  .map-legend .legend-swatch { @apply h-3 w-3; }
 
   /* share graphics: fixed pixel sizes, previewed scaled down */
   .share-stage { @apply relative w-full overflow-hidden rounded-lg bg-slate-200; }

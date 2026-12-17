@@ -266,6 +266,7 @@ $wrongDate = $snaps->findByDate('2022-06-30');
 check($b['status'] === 'imported' && $wrongDate['status'] === 'draft', 'a file imported with the wrong date makes a draft');
 $snapSvc->deleteDraft((int) $wrongDate['id'], null);
 check($snaps->findByDate('2022-06-30') === null && (int) $db->value("SELECT COUNT(*) FROM snapshots WHERE as_at_date = '2022-06-30'") === 0, 'that draft and its figures can be deleted');
+check($db->value('SELECT s.code FROM import_batches b JOIN import_batch_statuses s ON s.id = b.import_batch_status_id WHERE b.id = ?', [(int) $b['id']]) === 'draft_deleted', 'its import is marked as a deleted draft');
 check($snaps->findByDate('2022-06-21')['status'] === 'published', 'the real 2022 snapshot is left alone');
 $load("$real2022/{$files2022['prisons']}", '2022-06-29');
 $draftId = (int) $snaps->findByDate('2022-06-29')['id'];

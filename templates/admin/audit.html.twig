@@ -17,7 +17,7 @@
           <tr>
             <td class="whitespace-nowrap">{{ m.when(a.created_at) }}</td>
             <td>{{ a.user_name ?? 'System' }}</td>
-            <td><code class="text-xs">{{ a.action }}</code></td>
+            <td>{{ m.action_label(a.action) }}<div><code class="text-[0.7rem] text-slate-500">{{ a.action }}</code></div></td>
             <td class="whitespace-nowrap">{{ a.entity_type }} {{ a.entity_id }}</td>
             <td class="max-w-md"><code class="block truncate text-xs" title="{{ a.details }}">{{ a.details }}</code></td>
             <td class="whitespace-nowrap text-xs">{{ a.ip_address }}</td>

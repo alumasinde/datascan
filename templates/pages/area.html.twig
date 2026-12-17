@@ -152,19 +152,20 @@
       <details class="group">
         <summary class="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-slate-50">
           {{ ui.icon('chevron', 'h-4 w-4 shrink-0 -rotate-90 text-slate-400 transition group-open:rotate-0') }}
-          <span class="min-w-0 flex-1"><span class="block truncate font-medium text-navy-900">{{ ctr.display_name }}</span><span class="text-xs text-slate-500">Centre {{ ctr.code }}</span></span>
-          {% if ctr.station_count is not null %}<span class="chip shrink-0 bg-slate-100 text-slate-700">{{ ctr.station_count }} {{ ctr.station_count == 1 ? 'station' : 'stations' }}</span>{% endif %}
-          <span class="w-24 shrink-0 text-right font-semibold tabular-nums text-navy-900">{{ ctr.voters|num }}</span>
+          {% set nst = ctr.station_count is not null ? ctr.station_count ~ ' ' ~ (ctr.station_count == 1 ? 'station' : 'stations') : '' %}
+          <span class="min-w-0 flex-1"><span class="block font-medium leading-snug text-navy-900">{{ ctr.display_name }}</span><span class="text-xs text-slate-500">Centre {{ ctr.code }}{% if nst %}<span class="sm:hidden"> · {{ nst }}</span>{% endif %}</span></span>
+          {% if nst %}<span class="chip hidden shrink-0 bg-slate-100 text-slate-700 sm:inline-flex">{{ nst }}</span>{% endif %}
+          <span class="shrink-0 text-right font-semibold tabular-nums text-navy-900 sm:w-24">{{ ctr.voters|num }}</span>
         </summary>
         {% if ctr.stations|length %}
-        <div class="overflow-x-auto bg-slate-50/60 px-4 pb-3 pl-11">
+        <div class="overflow-x-auto bg-slate-50/60 px-4 pb-3 sm:pl-11">
           <table class="table">
-            <thead><tr><th scope="col">Polling station</th><th scope="col">Code</th><th scope="col" class="num">Registered voters</th></tr></thead>
-            <tbody>{% for st in ctr.stations %}<tr><td>{{ st.display_name }}{% if ctr.stations|length > 1 %} <span class="muted">(stream {{ st.code|slice(-2) }})</span>{% endif %}</td><td class="tabular-nums text-slate-600">{{ st.code }}</td><td class="num">{{ st.voters|num }}</td></tr>{% endfor %}</tbody>
+            <thead><tr><th scope="col">Polling station</th><th scope="col" class="hidden sm:table-cell">Code</th><th scope="col" class="num">Voters</th></tr></thead>
+            <tbody>{% for st in ctr.stations %}<tr><td>{{ st.display_name }}{% if ctr.stations|length > 1 %} <span class="muted">(stream {{ st.code|slice(-2) }})</span>{% endif %}</td><td class="hidden tabular-nums text-slate-600 sm:table-cell">{{ st.code }}</td><td class="num">{{ st.voters|num }}</td></tr>{% endfor %}</tbody>
           </table>
         </div>
         {% else %}
-        <p class="muted px-4 pb-3 pl-11">IEBC's list for this date gives the number of polling stations per centre, not the stations themselves.</p>
+        <p class="muted px-4 pb-3 sm:pl-11">IEBC's list for this date gives the number of polling stations per centre, not the stations themselves.</p>
         {% endif %}
       </details>
     </li>
